@@ -4657,6 +4657,18 @@ siday brings them most of the way together, as it does an Amiga's sides (see Set
 
 A file asks for its own volume, and may ask for one chip to be louder. Both are heard.
 
+### The MSX's FM chips
+
+The MSX had two FM add-ons, and later machines had the first built in:
+
+- **The YM2413** (OPLL), of Panasonic's FM-PAC cartridge and the MSX-MUSIC standard, and of the Sega
+  Master System's FM unit: an OPL2 made small and cheap, with fifteen instruments built in and one
+  of the listener's own. siday plays it on a port of Nuked-OPLL, made from the chip's die. Konami's
+  VRC VII, a cousin with instruments of its own, is played too.
+- **The Y8950** (MSX-AUDIO), of Panasonic's FS-CA1 and Philips' Music Module: the OPL, with a player
+  of ADPCM samples beside it and up to 256 KB of memory of its own for them. Its FM is played on the
+  same OPL3 as the PC's, and its samples on a port of emu8950's player, heard as a voice of their own.
+
 ### The AY-3-8910 and the PC speaker
 
 The AY-3-8910 is General Instrument's chip of 1978, and the ZX Spectrum 128's and the Atari ST's (as

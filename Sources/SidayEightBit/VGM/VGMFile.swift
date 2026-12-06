@@ -10,7 +10,8 @@ import SidayFoundation
 // of writing the same to the same chip at the same moments. The format covers some fifty chips; of
 // those, the Yamaha FM chips of the PC's AdLib and Sound Blaster cards are played here, on the OPL3
 // that plays the other music made for those cards: the OPL (YM3526), the OPL2 (YM3812) and the OPL3
-// (YMF262), and two of any of them; the AY-3-8910 and the chips made like it, on the chip that
+// (YMF262), and two of any of them; the MSX's YM2413 (OPLL, and Konami's VRC VII) and Y8950
+// (MSX-AUDIO, with its samples); the AY-3-8910 and the chips made like it, on the chip that
 // plays the ZX Spectrum's and the Atari ST's music; the SN76489 of the PCjr and the Tandy 1000; the
 // two SAA1099s of the Creative Music System; and a DAC, which a Sound Blaster's samples are
 // recorded as written to. VGZ is the same file packed by gzip. The format is set out in
