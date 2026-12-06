@@ -223,7 +223,11 @@ extension MoonBlasterRecording {
             info.detail = "MoonBlaster 1.4, " + chips.joined(separator: " and ") + (european ? ", 50 Hz" : ", 60 Hz")
             info.chips = (recording.usesY8950 ? [SoundChip.y8950] : []) + (recording.usesOPLL ? [.ym2413] : []) + (recording.usesPSG ? [.ay8910] : [])
             if recording.startsSamples, kit == nil {
-                info.shortfalls.append("Its samples are in a kit of their own, \(song.kitName).MBK, which was not found beside it, and are not heard.")
+                // (A song saved with no kit is given the name "NONE" for one: it played what was in the
+                // MSX-AUDIO's memory when it was played, and which kit that was is not known.)
+                info.shortfalls.append(song.kitName == "NONE"
+                    ? "It plays samples, but was saved with no kit of them, and they are not heard."
+                    : "Its samples are in a kit of their own, \(song.kitName).MBK, which was not found beside it, and are not heard.")
             }
             info.shortfalls += recording.damage.sorted()
         }

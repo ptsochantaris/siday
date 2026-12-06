@@ -153,6 +153,9 @@ private func sound(_ renderer: any Renderer, seconds: Double) -> [Float] {
     let row: [UInt8] = [0, 0, 0, 0, 0, 0, 0, 0, 0, 20, 0x40, 0x10, 0]
     let renderer = try TuneLoader.load(moonBlasterSong([row]), format: .mbm, path: "music/Test.mbm")
     #expect(renderer.info.shortfalls.contains { $0.contains("TESTKIT.MBK, which was not found") })
+    // One saved with no kit says that.
+    let none = try TuneLoader.load(moonBlasterSong([row], kit: "NONE"), format: .mbm, path: "music/Test.mbm")
+    #expect(none.info.shortfalls.contains { $0.contains("saved with no kit") })
 }
 
 @Test func moonBlasterSongSavedInEditModeIsRefused() {
