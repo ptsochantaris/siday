@@ -16,7 +16,7 @@ import SidayFoundation
 /// round is played round and round, its turns counted, for the player to fade; one that does not
 /// ends, and its last notes are given a second to die away.
 final class VGMRenderer: Renderer, ReferenceComparable {
-    let info: TuneInfo
+    private(set) var info: TuneInfo
     let knownLength: Double?
     /// How long the part that goes round is, from where the file says it goes back to.
     let loopLength: Double?
@@ -157,6 +157,12 @@ final class VGMRenderer: Renderer, ReferenceComparable {
 
     deinit {
         for block in made { block.deallocate() }
+    }
+
+    /// Says something else of the tune: for one that is played as a recording made of it (a MoonBlaster
+    /// song's, `MoonBlasterRecording`), what it is.
+    func describe(_ change: (inout TuneInfo) -> Void) {
+        change(&info)
     }
 
     func select(subsong _: Int) {

@@ -60,6 +60,8 @@ final class MoonBlasterPlayer {
     private(set) var step: UInt8 = 0x0F
     /// Ticks to a row, and how many of them have gone.
     private var speed: UInt8 = 0, counter: UInt8 = 0
+    /// True if the next tick plays a row (read at the tick before).
+    var aboutToPlayRow: Bool { counter &+ 1 == speed }
     /// Added to every note: 0x30 is nothing.
     private var transpose: UInt8 = 0x30
     /// The loudest the samples are let be.

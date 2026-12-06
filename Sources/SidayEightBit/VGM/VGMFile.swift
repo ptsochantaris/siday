@@ -73,6 +73,8 @@ struct VGMFile {
         }
 
         var isOPL: Bool { self == .opl || self == .opl2 || self == .opl3 }
+        /// True for any of the FM chips.
+        var isFM: Bool { isOPL || self == .opll || self == .y8950 }
     }
 
     /// One of the chips a file is for, or two of the same: the second written to by commands of its own.
@@ -167,7 +169,9 @@ struct VGMFile {
         variant.ncr = flags & 0x10 != 0
         snVariant = variant
         vrc7 = clock(Chip.opll.place) & 0x8000_0000 != 0
+        // (The FM chips first, the MSX's among them.)
         let used = Chip.allCases.map { ($0, clock($0.place)) }.filter { $0.1 & 0x3FFF_FFFF != 0 }
+            .sorted { ($0.0.isFM ? 0 : 1, $0.0.rawValue) < ($1.0.isFM ? 0 : 1, $1.0.rawValue) }
         guard !used.isEmpty else { throw .unsupported("a VGM file for no chip that is played") }
         guard used.count(where: { $0.0.isOPL }) <= 1 else { throw .unsupported("a VGM file for two kinds of FM chip at once, which is not played") }
         if let sn = used.first(where: { $0.0 == .sn }), sn.1 & 0x8000_0000 != 0 {

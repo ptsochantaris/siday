@@ -63,6 +63,8 @@ package enum EightBitPlayers {
             // What was written to the AdLib's or Sound Blaster's FM chip, and when. (A VGZ file has
             // been unpacked by the loader.)
             return try VGMRenderer(data, options: options)
+        case .mbm:
+            return try MoonBlasterRecording.renderer(data, path: path, options: options, kits: companions.first ?? nil)
         default:
             return nil
         }
