@@ -17,11 +17,19 @@ import SidayFoundation
 /// ends, and its last notes are given a second to die away.
 final class VGMRenderer: Renderer, ReferenceComparable {
     private(set) var info: TuneInfo
-    let knownLength: Double?
+    private(set) var knownLength: Double?
     /// How long the part that goes round is, from where the file says it goes back to.
-    let loopLength: Double?
+    private(set) var loopLength: Double?
     let endsByLooping: Bool
-    private(set) var loopCount = 0
+    var loopCount: Int {
+        guard let round else { return filesLoops }
+        return now < Double(round.first) ? 0 : 1 + Int((now - Double(round.first)) / Double(round.pass))
+    }
+    /// How many times the file has gone round.
+    private var filesLoops = 0
+    /// For a recording of a song that goes round, when the song first goes back and how long each
+    /// time round is after that, in 44,100ths of a second (see `goesRound`).
+    private var round: (first: Int, pass: Int)?
     private(set) var hasEnded = false
 
     private let file: VGMFile
@@ -165,6 +173,16 @@ final class VGMRenderer: Renderer, ReferenceComparable {
         change(&info)
     }
 
+    /// Says when the song of a recording that is made of it first goes back, and how long each time
+    /// round is after that, in 44,100ths of a second: its length, and its turns, are then the song's,
+    /// as a module's are, and not the recording's, which may go round a later part of it.
+    func goesRound(after first: Int, every pass: Int) {
+        guard endsByLooping, first > 0, pass > 0 else { return }
+        round = (first, pass)
+        knownLength = Double(first) / 44100
+        loopLength = Double(pass) / 44100
+    }
+
     func select(subsong _: Int) {
         for chip in chips { chip.reset() }
         at = file.start
@@ -178,7 +196,7 @@ final class VGMRenderer: Renderer, ReferenceComparable {
             madeFrames[index] = 0
         }
         tailFrom = nil
-        loopCount = 0
+        filesLoops = 0
         hasEnded = false
     }
 
@@ -307,10 +325,10 @@ final class VGMRenderer: Renderer, ReferenceComparable {
             case 0x66:
                 // The end: round again from where the file goes round, if it does.
                 guard let loopStart = file.loopStart else { return finish() }
-                loopCount += 1
+                filesLoops += 1
                 at = loopStart
                 // (A file that goes round with no time in between would go round for ever.)
-                if loopCount > 10000 { return finish() }
+                if filesLoops > 10000 { return finish() }
             case 0x67:
                 // A block of data, read when the file was.
                 let size = Int(byte(3)) | Int(byte(4)) << 8 | Int(byte(5)) << 16 | Int(byte(6) & 0x7F) << 24

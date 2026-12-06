@@ -161,3 +161,19 @@ private func sound(_ renderer: any Renderer, seconds: Double) -> [Float] {
     #expect(throws: TuneError.self) { try MoonBlasterSong(data) }
     #expect(throws: TuneError.self) { try MoonBlasterSong(Array(data.prefix(0x100))) }
 }
+
+@Test func moonBlasterSongThatChangesEachTimeRoundGoesRoundAsAModuleDoes() throws {
+    // A note, and then the MSX-AUDIO's sound made a step brighter, every time round: never the same twice.
+    let brighter: [UInt8] = [0xE7] + [UInt8](repeating: 0, count: 12)
+    let renderer = try TuneLoader.load(moonBlasterSong([aNote, brighter], chipSet: [1, 1, 1, 1, 1, 1, 1, 1, 1, 3]),
+                                       format: .mbm, path: "music/Test.mbm")
+    #expect(renderer.endsByLooping)
+    // Its length is to where it first goes back: the six ticks (at 59.92 a second) before its first row
+    // and its three rows of six. Each time round after that is the three rows.
+    let first = 24.0 / 59.92, pass = 18.0 / 59.92
+    #expect(abs(renderer.knownLength! - first) < 0.03)
+    #expect(abs(renderer.loopLength! - pass) < 0.03)
+    // It goes round, and is counted going round, past the end of what was recorded of it.
+    _ = sound(renderer, seconds: first + 9.5 * pass)
+    #expect((10 ... 11).contains(renderer.loopCount))
+}

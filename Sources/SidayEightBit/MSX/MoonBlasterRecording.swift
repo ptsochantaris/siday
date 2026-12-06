@@ -9,8 +9,13 @@ import SidayFoundation
 ///
 /// A song that goes round is recorded until it comes round to where it goes back to as it was the time
 /// before, the replayer's every setting and every register it has written alike: from there it plays
-/// the same for ever, and the recording goes round there. One that does not go round is recorded to
-/// its end.
+/// the same for ever, and the recording goes round there. A song that changes a sound by a step each
+/// time round (a brightness that is turned up, say) is never quite as it was the time before, and
+/// would change for ever as the replayer plays it; one that has not come round alike by the fourth time
+/// it comes to where it goes back to is recorded to there, and the recording goes round the last time
+/// round. (Every other song of the collection comes round alike by then.) Whichever part the recording
+/// goes round, the song's length and turns are its own: to where it first goes back, and from there
+/// on each time round, as a module's are. One that does not go round is recorded to its end.
 struct MoonBlasterRecording {
     /// The recording.
     let vgm: [UInt8]
@@ -22,6 +27,9 @@ struct MoonBlasterRecording {
     let damage: Set<String>
     /// True if the song goes round.
     let loops: Bool
+    /// For one that goes round, when it first goes back, and how long each time round is, in
+    /// 44,100ths of a second.
+    let round: (first: Int, pass: Int)?
 
     /// The MSX's clock, which both FM chips have, and its PSG's, half of it.
     static let clock = 3_579_545.0
@@ -46,14 +54,22 @@ struct MoonBlasterRecording {
         let loopPosition = song.data[0x177]
         var ticks: [[(chip: UInt8, register: UInt8, value: UInt8)]] = [writes.take()]
         var marks: [(tick: Int, state: MoonBlasterPlayer.State, registers: [UInt8])] = []
+        // (And the ticks at which it comes to that row, every time.)
+        var arrivals: [Int] = []
         var loopFrom: Int?
         let rate = Self.tickRate(european: european)
         let most = Int(Self.longest * rate)
         while player.playing, ticks.count < most {
             if loopPosition != 0xFF, player.position == loopPosition, player.step == 0, player.aboutToPlayRow {
+                arrivals.append(ticks.count)
                 let mark = (ticks.count, player.state, writes.registers)
                 if let earlier = marks.last(where: { $0.state == mark.1 && $0.registers == mark.2 }) {
                     loopFrom = earlier.tick
+                    break
+                }
+                // (The fourth time, and not alike: round the last time round.)
+                if marks.count == 3 {
+                    loopFrom = marks[2].tick
                     break
                 }
                 marks.append(mark)
@@ -77,11 +93,13 @@ struct MoonBlasterRecording {
         }
         var loopOffset: Int?
         var samples = 0.0, waited = 0, loopSamples = 0
+        var arrived: [Int] = []
         for (index, tick) in ticks.enumerated() {
             if index == loopFrom {
                 loopOffset = commands.count
                 loopSamples = waited
             }
+            if arrivals.prefix(2).contains(index) { arrived.append(waited) }
             for write in tick {
                 switch write.chip {
                 case 0 where usesOPLL: commands += [0x51, write.register, write.value]
@@ -103,6 +121,9 @@ struct MoonBlasterRecording {
             waited += wait
         }
         commands.append(0x66)
+        // (The last time it came to where it goes back to is where the recording ends.)
+        if arrivals.count > arrived.count, arrived.count < 2 { arrived.append(waited) }
+        round = loops && arrived.count == 2 ? (arrived[1], arrived[1] - arrived[0]) : nil
 
         var header = [UInt8](repeating: 0, count: 0x100)
         func put(_ at: Int, _ bytes: [UInt8]) { header.replaceSubrange(at ..< at + bytes.count, with: bytes) }
@@ -190,6 +211,7 @@ extension MoonBlasterRecording {
             && (0 ... name.count - mark.count).contains { name[$0 ..< $0 + mark.count].elementsEqual(mark) }
         let recording = MoonBlasterRecording(song, kit: kit, european: european)
         let renderer = try VGMRenderer(recording.vgm, options: options)
+        if let round = recording.round { renderer.goesRound(after: round.first, every: round.pass) }
         renderer.describe { info in
             info.format = "MBM"
             info.title = song.title
