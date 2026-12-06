@@ -22,6 +22,7 @@ public enum TuneFormat: String, CaseIterable, Sendable {
     case dsm
     case digi
     case vgm
+    case mbm
     case sap
     case agi
     case mfp

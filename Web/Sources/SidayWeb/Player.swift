@@ -446,8 +446,8 @@ final class Player {
               let format = TuneFormat(fileExtension: String(decoding: letters[(stop + 1)...], as: UTF8.self)) else { return ([], [], nil) }
         let name = letters.lastIndex(of: 0x2F).map { String(decoding: letters[($0 + 1)...], as: UTF8.self) } ?? path
         let wanted = Companions.wanted(for: format, fileName: name)
-        let places = wanted.map { $0.folder ? Companions.findFolder($0, for: path, among: finding.given) : [Companions.find($0, for: path, among: finding.given) ?? -1] }
-        return (places, wanted.map { $0.folder }, wanted.indices.first { wanted[$0].required && places[$0].allSatisfy { $0 < 0 } }.map { wanted[$0] })
+        let places = wanted.map { $0.packed ? Companions.findFolder($0, for: path, among: finding.given) : [Companions.find($0, for: path, among: finding.given) ?? -1] }
+        return (places, wanted.map { $0.packed }, wanted.indices.first { wanted[$0].required && places[$0].allSatisfy { $0 < 0 } }.map { wanted[$0] })
     }
 
     /// What is said of a tune that cannot be played because a file it needs was not given to the page.

@@ -25,6 +25,13 @@ public struct Companion: Sendable, Equatable {
     /// the tune has is every file in it (and none in the folders below), brought as one, by
     /// `CompanionFolder.pack`.
     public var folder = false
+    /// True if what the tune has is every file of `kind` beside it, brought as one as a folder's are
+    /// (`CompanionFolder.pack`), for a tune that names the one it wants inside itself, which is not
+    /// known until it is read: a MoonBlaster song its kit of samples.
+    public var allOfKind = false
+
+    /// True if it is brought as several files packed into one: a folder's, or every file of its kind.
+    public var packed: Bool { folder || allOfKind }
 
     /// What it is, as said of the tune: "its samples".
     public var what: String {
@@ -157,7 +164,7 @@ public enum Companions {
 
     /// The endings of the names of companion files, of every kind: a file with one of these is part of
     /// a tune, not a tune.
-    public static let endings: Set<String> = ["smp", "bnk", "smpl", "sam", "instr", "ss", "mcs", "ins", "ssd", "syx"]
+    public static let endings: Set<String> = ["smp", "bnk", "smpl", "sam", "instr", "ss", "mcs", "ins", "ssd", "syx", "mbk"]
 
     /// The names, whole, of companion files kept under a name of their own and not an ending: Kris
     /// Hatlelid's replayer, Jesper Olsen's games' driver, and the MIDI files that set an MT-32 up for the
@@ -192,6 +199,10 @@ public enum Companions {
         let bytes = Array(fileName.utf8)
         let stem = bytes.lastIndex(of: 0x2E).map { String(decoding: bytes[..<$0], as: UTF8.self) } ?? fileName
         switch format {
+        case .mbm:
+            // A MoonBlaster song names the kit of samples it plays in itself (`MoonBlasterSong.kitName`):
+            // every kit beside it is brought, for it to take its own from.
+            return [Companion(part: .samples, names: [], kind: "mbk", required: false, allOfKind: true)]
         case .mfp:
             var names = ["\(stem).smp"]
             // Samples shared by several songs: the name up to the last hyphen, "_set".
@@ -361,6 +372,7 @@ public enum Companions {
     /// first folder of its names that is beside the tune and has any. Empty if there is none.
     /// - Parameter tune: the tune's path among the files.
     public static func findFolder(_ companion: Companion, for tune: String, among files: FileFinder) -> [Int] {
+        if companion.allOfKind, let kind = companion.kind { return files.places(ending: kind, beside: tune) }
         for name in companion.names {
             let found = files.places(inFolder: name, beside: tune)
             if !found.isEmpty { return found }
@@ -372,6 +384,7 @@ public enum Companions {
     public static func whereKept(_ companion: Companion) -> String {
         let names = companion.names.count > 1 ? companion.names.dropLast().joined(separator: ", ") + " or " + (companion.names.last ?? "")
             : companion.names.joined()
+        if companion.allOfKind { return "in a file of their own beside it, of the kind \(companion.kind?.uppercased() ?? "")" }
         return companion.folder ? "in a folder of their own beside it, \(names)" : "in a file of their own, \(names)"
     }
 

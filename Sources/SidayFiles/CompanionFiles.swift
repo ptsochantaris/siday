@@ -21,6 +21,7 @@ public enum CompanionFiles {
         let folder = tune.standardizedFileURL.deletingLastPathComponent()
         let beside = finder(for: folder)
         let companions: [[UInt8]?] = wanted.map { companion in
+            if companion.allOfKind { return Self.allOfKind(companion, for: name, beside: folder, among: beside) }
             if companion.folder { return Self.folder(companion, beside: folder, among: beside) }
             guard let place = Companions.find(companion, for: name, among: beside) else { return nil }
             return (try? Coordinated.data(folder.appendingPathComponent(beside.paths[place]))).map { [UInt8]($0) }
@@ -51,6 +52,16 @@ public enum CompanionFiles {
         // (A folder that cannot be read yet is not kept as empty: the listener may give it.)
         if !names.isEmpty { folders.withLock { $0[key] = finder } }
         return finder
+    }
+
+    /// Every file of a companion's kind beside a tune, packed as `CompanionFolder.pack` has them, by
+    /// their names; nil if there is none.
+    private static func allOfKind(_ companion: Companion, for tune: String, beside folder: URL, among beside: FileFinder) -> [UInt8]? {
+        let packed: [(name: String, bytes: [UInt8])] = Companions.findFolder(companion, for: tune, among: beside).compactMap { place in
+            let path = beside.paths[place]
+            return (try? Coordinated.data(folder.appendingPathComponent(path))).map { (Companions.fileName(path), [UInt8]($0)) }
+        }
+        return packed.isEmpty ? nil : CompanionFolder.pack(packed)
     }
 
     /// The files of a folder a tune needs beside it, packed as `CompanionFolder.pack` has them: those
