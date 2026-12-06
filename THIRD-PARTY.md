@@ -1204,6 +1204,23 @@ YM2420 and YM2423, with each one's built-in instruments.
 - GNU General Public License, version 2 or later
 - Source: https://github.com/nukeykt/Nuked-OPLL
 
+## MoonBlaster — the MSX's tracker of FM music
+
+`Sources/SidayEightBit/MSX/MoonBlaster*.swift` play MoonBlaster 1.4's songs as Moonsoft's own replayer,
+the "MoonBlaster BASIC driver v1.4" (c) Moonsoft 1992/1993, plays them. They are siday's own reading
+of that driver's workings, written from what it does and not from its code: no part of the driver is
+in siday. What the driver does was read with BiFi's port of the replayer to the Sega Master System as
+the map, MBMPlay-SMS ("MB1.4 assembly sources written by Remco Schrijvers. Extended by BiFi / The New
+Image 2012/2019. Adapted for the SMS by Kagesan with help from Zipper and Calindro"), which states no
+licence and of which nothing is copied either. The small tables siday has of the driver's (its notes'
+frequencies, its samples' rates, its vibrato's steps, the registers it writes and the sounds of its
+drums on the PSG) are the numbers it plays by, as any player of the format has them.
+
+- Source of MBMPlay-SMS: https://github.com/HerrSchatten/MBMPlay-SMS
+- What siday's player writes was checked against the driver as libkss (by Mitsutaka Okazaki, after
+  Mamiya's MBM2KSS) runs it: https://github.com/digital-sound-antiques/libkss. libkss is not part of
+  siday.
+
 ## emu8950 — the sample player of the MSX-AUDIO
 
 `Sources/SidayChips/Y8950/Y8950ADPCM.swift` is a Swift port of emu8950's ADPCM (`emuadpcm.c`), the

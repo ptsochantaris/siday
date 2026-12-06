@@ -152,6 +152,9 @@ files, of every format, when muting was written.
 | Richard Joseph's modules, Dave Lowe's later music | each composer's own player, read in its 68000 code in Wanted Team's player for EaglePlayer | that player, run by UADE: what it tells the sound chip, tick for tick, over the first 40 seconds of every song of UnExoticA's collection (917 of Richard Joseph's, the 108 of Dave Lowe's that make a sound) |
 | Sonix Music Driver scores | Mark Riley's three players, read in their 68000 code in Wanted Team's player for EaglePlayer | that player, run by UADE: what it tells the sound chip, tick for tick, over the first 40 seconds of all 237 scores of UnExoticA's collection |
 | Epic MegaGames' MASI files and Symphonie modules | OpenMPT's readings of them (BSD) | libopenmpt |
+| YM2413 (MSX-MUSIC) | Nuked-OPLL by Nuke.YKT (GPL) | the C original, at every step of the chip: 12.6 million steps of writes picked at random, three kinds of the chip |
+| Y8950's samples (MSX-AUDIO) | emu8950 by Mitsutaka Okazaki (MIT); its FM is the OPL3 above | the C original, sample for sample and its status with it: 10 million samples of writes picked at random |
+| MoonBlaster songs | siday's own reading of Moonsoft's driver, with BiFi's Master System port of its source as the map | the driver itself, run by libkss: every write to the YM2413, the Y8950 and the PSG, tick for tick, for one to five minutes of each of 172 songs from across the collection; all the same but a damaged song |
 | 8-bit Atari machine, its 6502 and its POKEY | ASAP by Piotr Fusik (GPL) | ASAP's `asapconv` itself, sample for sample: the first 30 seconds of every song of the 6,337 files of ASMA, 8,349 of them, and three minutes of 286 songs of 200 of the files |
 
 A **stereo loudness envelope** comparison measures how loud each side is from moment to moment in two
@@ -2347,6 +2350,35 @@ Level:
   from the SC-55, file by file, is 0.0 dB (from −0.2 to +1.7; from −2.6 to +0.4 before its start-up
   GS reset).
 
+### MBM — MoonBlaster
+
+How it is played:
+
+- The replayer (`MoonBlasterPlayer`) writes what Moonsoft's driver writes. Its tables are the
+  driver's numbers; where a damaged song reads past one, it reads what follows it in the driver's
+  memory (`MoonBlasterPlayer.memory`), as the driver does, and the song says so where that cannot be
+  known.
+- A song is recorded as a VGM file (`MoonBlasterRecording`) and played by the VGM player: the kit put
+  into the Y8950's memory as a block of the file, then each tick's writes, a tick apart. Only the
+  chips a song plays are kept, and the PSG is turned down by the file's own list of volumes.
+- Where a song goes round, the recording goes round: at each tick that plays the first row of the
+  position the song goes back to, the replayer's state and every register it has written are kept,
+  and when they are the same as at an earlier one, the recording loops there.
+- A song's kit is every .MBK file beside it, brought as one (`Companion.allOfKind`); the player takes
+  the one the song names (`MoonBlasterKit.named`).
+
+Checked:
+
+- `MoonBlasterTests.moonBlasterWritesWhatItsDriverWrites`, run with `SIDAY_MBM_ORACLE` set to a
+  folder of folders, each with a song, its kit and the driver's writes in `log.txt`. Those are made by
+  a harness kept outside the repository, libkss with a hook in its machine's vertical interrupt that
+  marks each tick and logs every write to the three chips' ports. 171 of 172 songs are the same,
+  write for write; the other runs a row past its end over the MSX's memory.
+- The recording of a song, slowed to libkss's 50 Hz, and libkss's own recording of the driver,
+  played on the same chips: 0.93 alike sample for sample.
+- The three chips' balance: each alone 3.1 dB louder than libkss has it, so that they stand to one
+  another as they do there.
+
 ### VGM — what was written to the chip, and when
 
 History:
@@ -2354,7 +2386,7 @@ History:
 - From 16 October 2026, a Sound Blaster Pro's two OPL2s are brought most of the way together (a
   fifth of the difference kept; `--sb-pro-separation`, 100 being the card's own).
 - The AY-3-8910, the YM2612's DAC streams, the SN76489 and the SAA1099 are played from 16 October
-  2026.
+  2026; the MSX's YM2413 (and Konami's VRC VII) and Y8950, with its samples, from 6 December 2026.
 - Until 16 October 2026, the second of two chips, a Sound Blaster Pro's most often, now and then lost
   a sample or two of its own between writes. That was where the first had made more than the player
   asked of it, so the second came to its writes a little early. It drifted from them a sample at a

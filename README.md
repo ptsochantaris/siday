@@ -11,8 +11,9 @@ forms that share the same emulators:
 - **a command-line player** for macOS.
 
 It emulates the sound chips of the ZX Spectrum, the Amstrad CPC, the Atari ST, the 8-bit Ataris, the
-Commodore 64, the Amiga, and the PC's AdLib and Sound Blaster cards. It also plays the modules of the
-trackers of the Amiga and the PC, mostly through ports of those trackers' own replayers.
+Commodore 64, the Amiga, the MSX's FM add-ons, and the PC's AdLib and Sound Blaster cards. It also
+plays the modules of the trackers of the Amiga and the PC, mostly through ports of those trackers'
+own replayers.
 
 The name comes from the two families of sound chip it began with: SID and AY. How to pronounce it is
 up to you.
@@ -46,6 +47,7 @@ siday is built, and how each part was checked, is in [DEVELOPMENT.md](DEVELOPMEN
 | Modules packed by Un4seen | MO3, with its samples packed or kept as MP3 or Ogg Vorbis | unpacked into the IT, XM, S3M, MOD or MTM it was made from, and played as that is |
 | Epic MegaGames' DOS games | PSM files of MASI, their music system (Epic Pinball, Silverball, Jazz Jackrabbit, Extreme Pinball, Sinaria), told apart from the ZX Spectrum's PSM by how they begin | converted for Scream Tracker 3's replayer |
 | Sierra's adventure games, King's Quest to Manhunter | AGI sounds | either of Sierra's own two routines for the Amiga, on the Amiga's sound chip; or the PCjr's and Tandy 1000's chip, as Sierra's interpreter wrote to it |
+| MSX, with MSX-MUSIC (the FM-PAC) and MSX-AUDIO | MoonBlaster songs (MBM), with their kits of samples (MBK); VGM recordings of the YM2413 and the Y8950 | siday's own reading of Moonsoft's replayer, on the YM2413 (a port of Nuked-OPLL), the Y8950 (the OPL3 and a port of emu8950's samples) and the MSX's PSG |
 | Recordings, such as the CD audio of CD32 and CDTV games | Ogg Vorbis, MP3 (and MP2), WAV | ports of stb_vorbis and minimp3; brought to 48 kHz, a voice for each side |
 | AdLib and Sound Blaster FM, the Creative Music System, the PC speaker, the PCjr and Tandy 1000 | CMF, ROL, FMT; MIDI files (on the FM chip, but see the MT-32 and the Sound Canvas); VGM and VGZ recordings of the OPL, OPL2 and OPL3, of the Creative Music System's two SAA1099s, of the AY-3-8910 that PC speaker music is recorded as, of the samples a Sound Blaster played, and of the SN76489 | Creative's driver, AdLib's driver, OpenMPT's reading and libADLMIDI's General MIDI driver, on the FM chip; a recording's own writes, at their own moments, on the FM chip, the SAA1099, the AY chip, the SN76489 or a DAC |
 | The Roland MT-32 (as the LAPC-I and CM-32L) | MIDI files written for it, once siday has been given its ROMs | A port of Munt's mt32emu |

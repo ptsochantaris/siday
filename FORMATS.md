@@ -4630,6 +4630,63 @@ and siday's writes to the chip are libADLMIDI's, register for register.
 - **More than sixteen channels.** A file that names devices for its tracks has them folded into
   sixteen channels.
 
+## MBM — MoonBlaster, for the MSX's FM chips
+
+MoonBlaster was the tracker of the Dutch MSX scene, made by Moonsoft in 1992 and 1993, and its songs
+filled the scene's disk magazines and music disks for years after. It wrote for the MSX's two FM
+add-ons:
+
+- **MSX-MUSIC**, the YM2413 of Panasonic's FM-PAC cartridge, which later MSX machines had built in:
+  nine channels of its own instruments and one of the composer's, or six and five drums.
+- **MSX-AUDIO**, the Y8950 of Panasonic's FS-CA1 and Philips' Music Module: nine channels of the
+  composer's own instruments, and a player of samples beside them.
+
+A song can put each of its nine channels on either chip or on both, playing the same notes. Its
+drums can be the MSX-MUSIC's, the MSX's own PSG (its AY-3-8910 sound chip), and the MSX-AUDIO's
+samples. The samples are kept in a kit, an .MBK file, which several songs may share; a song names
+its kit inside itself.
+
+A song saved to be played ("user mode") is an .MBM file. MoonBlaster could also save a song in its
+own editor's way ("edit mode"), which its replayer did not play.
+
+### How siday plays it
+
+siday's player is its own reading of Moonsoft's replayer, the "MoonBlaster BASIC driver v1.4", made
+from what that driver does. It writes to the chips what the driver writes, in the same order at
+every tick. That was checked against the driver itself, running in libkss: on 172 songs from across
+the collection, every write was the same, for one to five minutes of each. The one that differs is
+a damaged song (below).
+
+The chips are those siday plays VGM files on (below): the YM2413 on a port of Nuked-OPLL, made from
+the chip's die; the Y8950 on the OPL3 and a port of emu8950's player of samples; the PSG on the chip
+that plays the ZX Spectrum's music. Each chip's channels have lights and scopes of their own, and the
+samples one too.
+
+Worth knowing, about siday's choices and the replayer's own ways:
+
+- **Kits:** siday takes a song's kit from beside it: the one the song names, or failing that, the one
+  of the song's own name. Without it, the song's samples are silent, and it says so.
+- **Timing:** The replayer ticks once each time the MSX's picture is drawn: 59.92 times a second on a
+  Japanese MSX, and 50.16 on a European one. A song does not say which it was written on. The
+  collection marks those written for a European MSX with "[50Hz]" in their names, and siday goes by
+  that. Its tempo is as on the real machine, not a round 50 or 60.
+- **Going round:** A song that goes back to an earlier part does so for ever, as a module does, and
+  siday plays it round as it does a module's.
+- **Balance:** The three chips are as loud beside each other as libkss has them.
+- **The replayer's own ways:** A volume on the MSX-AUDIO loses the instrument's key scaling, as the
+  driver loses it. A song's first row comes after as many silent ticks as its speed less one. A
+  custom MSX-MUSIC instrument is written to the chip anew at every use.
+
+### Differences and limits
+
+- **Edit mode:** A song saved in edit mode is not played, and says so. The collection has a folder of
+  them.
+- **Damaged songs:** In two songs, a run of empty cells runs past the end of its row. The driver goes
+  on writing over the MSX's memory, and what it plays from there cannot be followed. siday ends the
+  run at the row's end, and the song says so. A note or sample a damaged song asks for past the end of
+  the driver's tables is what the driver finds after them, as it was on the MSX.
+- **Fading:** MoonBlaster's fade, which a program could ask for, is not used.
+
 ## VGM — what was written to the chip, and when
 
 A VGM file (Video Game Music) holds no tune and no player. It is a recording of what a machine wrote
