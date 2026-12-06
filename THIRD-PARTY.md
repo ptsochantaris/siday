@@ -1204,6 +1204,17 @@ YM2420 and YM2423, with each one's built-in instruments.
 - GNU General Public License, version 2 or later
 - Source: https://github.com/nukeykt/Nuked-OPLL
 
+## emu8950 — the sample player of the MSX-AUDIO
+
+`Sources/SidayChips/Y8950/Y8950ADPCM.swift` is a Swift port of emu8950's ADPCM (`emuadpcm.c`), the
+part of the Yamaha Y8950 (MSX-AUDIO) that plays 4-bit ADPCM samples from a memory of its own. The
+Y8950's FM is played on Nuked OPL3 (above), as an OPL.
+
+- Copyright (c) 2014 Mitsutaka Okazaki; its table of how the step grows is from Tatsuyuki Satoh's
+  ymdeltat.c
+- MIT licence
+- Source: https://github.com/digital-sound-antiques/emu8950
+
 ## libADLMIDI — General MIDI on the FM chip
 
 `Sources/SidayEightBit/MIDI/ADLMIDISynth.swift` and `MIDIFMRenderer.swift` are a Swift port of
