@@ -129,6 +129,9 @@ private func sound(_ renderer: any Renderer, seconds: Double) -> [Float] {
                                        format: .mbm, path: "music/Test [50Hz].mbm")
     #expect(renderer.info.chips == [.y8950, .ym2413])
     #expect(renderer.info.detail == "MoonBlaster 1.4, MSX-AUDIO and MSX-MUSIC, 50 Hz")
+    // Or the song's own name saying so, as some composers wrote it.
+    let named = try TuneLoader.load(moonBlasterSong([aNote], title: "Test tune 50Hz"), format: .mbm, path: "music/Test.mbm")
+    #expect(named.info.detail == "MoonBlaster 1.4, MSX-MUSIC, 50 Hz")
     #expect(!renderer.endsByLooping)
     // Its two rows, of six ticks at 50.16 a second, and the six more the replayer takes to read on to
     // the next position and find there is none, and a second for its last notes to die away.

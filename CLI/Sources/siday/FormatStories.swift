@@ -4678,9 +4678,10 @@ Worth knowing, about siday's choices and the replayer's own ways:
   saved with no kit at all (they name it "NONE"). On the MSX they played whatever kit was already in
   memory, and there is no knowing which; siday says so, and their samples are silent too.
 - **Timing:** The replayer ticks once each time the MSX's picture is drawn: 59.92 times a second on a
-  Japanese MSX, and 50.16 on a European one. A song does not say which it was written on. The
-  collection marks those written for a European MSX with "[50Hz]" in their names, and siday goes by
-  that. Its tempo is as on the real machine, not a round 50 or 60.
+  Japanese MSX, and 50.16 on a European one. A song's file does not say which it was written on. The
+  collection marks those written for a European MSX with "[50Hz]" in their names, and some composers
+  put "50Hz" in a song's own name; siday goes by either. Its tempo is as on the real machine, not a
+  round 50 or 60.
 - **Going round:** A song that goes back to an earlier part does so for ever, as a module does, and
   siday plays it round as it does a module's. Forty songs of the collection make a sound a step
   brighter or duller each time round, and on the real machine they would never sound quite the same

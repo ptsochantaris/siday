@@ -199,16 +199,21 @@ extension MoonBlasterRecording {
     /// A player of a MoonBlaster song: its recording, played as a VGM file is.
     /// - Parameters:
     ///   - path: the song's file, whose name says whether it was written on a European MSX (as the
-    ///     collections mark those, "[50Hz]").
+    ///     collections mark those, "[50Hz]"), if the song's own name does not.
     ///   - kits: the kits beside it, packed (`Companions.wanted` for the format).
     static func renderer(_ data: [UInt8], path: String?, options: LoadOptions, kits: [UInt8]?) throws(TuneError) -> any Renderer {
         let song = try MoonBlasterSong(data)
         let fileName = Companions.fileName(path)
         let kit = kits.flatMap { MoonBlasterKit.named(song.kitName, orSong: fileName, in: $0) }
-        // (Looked for byte by byte: a string's search for a string is not in Embedded Swift.)
-        let name = Array(fileName.lowercased().utf8), mark = Array("[50hz]".utf8)
-        let european = name.count >= mark.count
-            && (0 ... name.count - mark.count).contains { name[$0 ..< $0 + mark.count].elementsEqual(mark) }
+        // Written on a European MSX if the file's name is marked so, or the song's own name says so
+        // (as some composers put it in, "50Hz"). (Looked for byte by byte: a string's search for a
+        // string is not in Embedded Swift.)
+        func has(_ text: String, _ mark: String) -> Bool {
+            let text = Array(text.lowercased().utf8), mark = Array(mark.utf8)
+            return text.count >= mark.count
+                && (0 ... text.count - mark.count).contains { text[$0 ..< $0 + mark.count].elementsEqual(mark) }
+        }
+        let european = has(fileName, "[50hz]") || has(song.title, "50hz") || has(song.title, "50 hz")
         let recording = MoonBlasterRecording(song, kit: kit, european: european)
         let renderer = try VGMRenderer(recording.vgm, options: options)
         if let round = recording.round { renderer.goesRound(after: round.first, every: round.pass) }
