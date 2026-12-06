@@ -134,9 +134,9 @@ final class OPLLCard {
         var sum: Int32 = 0
         // (A step is a voice's only while it is: the drums' while they are on, and the last three
         // channels' melody while they are not. Otherwise what it puts out is only the chip's offset.)
-        let drums = chip.pointee.drums
+        let drums = chip.pointee.rhythm & 0x20 != 0
         for _ in 0 ..< OPLLChip.stepsPerSample {
-            let at = chip.pointee.step
+            let at = chip.pointee.cycles
             let made = clock()
             let m = Int32(made.m), r = Int32(made.r)
             sum += m + r
@@ -229,7 +229,7 @@ final class OPLLCard {
     /// down since this was last asked. The drums have no pitch to speak of but the bass drum's and
     /// the tom's.
     func takeNotes(pitches: UnsafeMutablePointer<Float>, struck: UnsafeMutablePointer<Bool>, voices: Int) {
-        let drums = chip.pointee.drums
+        let drums = chip.pointee.rhythm & 0x20 != 0
         for channel in 0 ..< min(9, voices) {
             let note = chip.pointee.note(channel)
             // The hi-hat and snare (the eighth) and the cymbal (the ninth's other half) are noise.

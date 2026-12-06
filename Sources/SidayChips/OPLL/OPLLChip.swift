@@ -65,7 +65,9 @@ package struct OPLLChip {
     private static let eg_ksltable: InlineArray<16, Int32> = [0, 32, 40, 45, 48, 51, 53, 55, 56, 58, 59, 60, 61, 62, 63, 64]
 
     private let chip_type: Kind
-    private var cycles = 0
+    /// The step the next `OPLL_Clock` will take, from 0 to 17. (Stored, and read where it is kept: a
+    /// property worked out from it would be read from a copy of the whole chip, made for each read.)
+    package private(set) var cycles = 0
     private let patchrom: [Patch]
     /* IO */
     private var write_data: UInt8 = 0
@@ -110,7 +112,9 @@ package struct OPLLChip {
     private var block = InlineArray<9, UInt8>(repeating: 0)
     private var kon = InlineArray<9, UInt8>(repeating: 0), son = InlineArray<9, UInt8>(repeating: 0)
     private var vol = InlineArray<9, UInt8>(repeating: 0), inst = InlineArray<9, UInt8>(repeating: 0)
-    private var rhythm: UInt8 = 0, testmode: UInt8 = 0
+    /// The rhythm register, whose bit 5 makes the last three channels the five drums.
+    package private(set) var rhythm: UInt8 = 0
+    private var testmode: UInt8 = 0
     private var patch = Patch()
     private var c_tl: UInt8 = 0, c_dc: UInt8 = 0, c_dm: UInt8 = 0, c_fb: UInt8 = 0, c_am: UInt8 = 0, c_vib: UInt8 = 0
     private var c_et: UInt8 = 0, c_ksr: UInt8 = 0, c_ksr_freq: UInt8 = 0, c_ksl_freq: UInt8 = 0, c_ksl_block: UInt8 = 0
@@ -793,9 +797,6 @@ extension OPLLChip {
     /// each drum on two steps. (Found by playing each alone.)
     package static let melodyChannel: InlineArray<18, Int8> = [-1, 6, 7, 8, -1, -1, -1, 0, 1, 2, -1, -1, -1, 3, 4, 5, -1, -1]
     package static let drumChannel: InlineArray<18, Int8> = [8, 6, 7, 8, 7, 8, 6, -1, -1, -1, 7, 8, -1, -1, -1, -1, -1, 7]
-
-    /// The step the next `OPLL_Clock` will take, from 0 to 17.
-    package var step: Int { cycles }
 
     /// True while the last three channels are the five drums.
     package var drums: Bool { rhythm & 0x20 != 0 }
