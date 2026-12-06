@@ -42,7 +42,7 @@ private struct MoonBlasterChannel: Equatable {
 /// same writes in the same order at every tick.
 final class MoonBlasterPlayer {
     private let song: MoonBlasterSong
-    private unowned let chips: any MoonBlasterChips
+    private let chips: any MoonBlasterChips
     /// True to write the PSG's drums two steps quieter, as the replayer did on an MSX turbo R (and does
     /// under libkss, whose MSX looks like one to it).
     private let turboR: Bool

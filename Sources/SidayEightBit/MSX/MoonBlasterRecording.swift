@@ -184,7 +184,10 @@ extension MoonBlasterRecording {
         let song = try MoonBlasterSong(data)
         let fileName = Companions.fileName(path)
         let kit = kits.flatMap { MoonBlasterKit.named(song.kitName, orSong: fileName, in: $0) }
-        let european = fileName.lowercased().contains("[50hz]")
+        // (Looked for byte by byte: a string's search for a string is not in Embedded Swift.)
+        let name = Array(fileName.lowercased().utf8), mark = Array("[50hz]".utf8)
+        let european = name.count >= mark.count
+            && (0 ... name.count - mark.count).contains { name[$0 ..< $0 + mark.count].elementsEqual(mark) }
         let recording = MoonBlasterRecording(song, kit: kit, european: european)
         let renderer = try VGMRenderer(recording.vgm, options: options)
         renderer.describe { info in
