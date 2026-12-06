@@ -4679,7 +4679,10 @@ Worth knowing, about siday's choices and the replayer's own ways:
   collection marks those written for a European MSX with "[50Hz]" in their names, and siday goes by
   that. Its tempo is as on the real machine, not a round 50 or 60.
 - **Going round:** A song that goes back to an earlier part does so for ever, as a module does, and
-  siday plays it round as it does a module's.
+  siday plays it round as it does a module's. Forty songs of the collection make a sound a step
+  brighter or duller each time round, and on the real machine they would never sound quite the same
+  twice. siday plays their first three times round as the replayer does, and then plays the third
+  time round over and over.
 - **Balance:** The three chips are as loud beside each other as libkss has them.
 - **The replayer's own ways:** A volume on the MSX-AUDIO loses the instrument's key scaling, as the
   driver loses it. A song's first row comes after as many silent ticks as its speed less one. A
