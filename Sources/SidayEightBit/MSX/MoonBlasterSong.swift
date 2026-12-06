@@ -25,8 +25,10 @@ struct MoonBlasterSong {
     /// Where its order of patterns is, and its table of where each pattern is.
     let positions: Int, patterns: Int
 
+    /// Its name, of forty letters. (The byte after them is not of it: it is nought, one or two, and
+    /// what it is for is not known; the replayer does not read it.)
     var title: String {
-        var bytes = Array(data[0x0CF ..< 0x0F8].prefix { $0 != 0 })
+        var bytes = Array(data[0x0CF ..< 0x0F7].prefix { $0 != 0 })
         while bytes.last == 0x20 { bytes.removeLast() }
         while bytes.first == 0x20 { bytes.removeFirst() }
         return String(decoding: bytes, as: UTF8.self)

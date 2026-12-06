@@ -80,8 +80,11 @@ private func moonBlasterSong(_ rows: [[UInt8]], chipSet: [UInt8] = [2, 2, 2, 2, 
     header.replaceSubrange(0x0C3 ..< 0x0CD, with: chipSet)
     header[0x0CD] = speed
     header[0x0CE] = 0x00
-    let name = Array(title.utf8)
+    // (The name padded with spaces to its forty letters, as MoonBlaster keeps it.)
+    let name = Array((Array(title.utf8) + [UInt8](repeating: 0x20, count: 40)).prefix(40))
     header.replaceSubrange(0x0CF ..< 0x0CF + name.count, with: name)
+    // (After the name's forty letters, a byte that is not of it, as most songs have it.)
+    header[0x0F7] = 2
     for ch in 0 ..< 9 {
         header[0x0F8 + ch] = 1
         header[0x101 + ch] = 1
