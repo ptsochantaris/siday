@@ -784,3 +784,29 @@ package struct OPLLChip {
         }
     }
 }
+
+// What the player shows of the chip: not in the original, and changing no number.
+extension OPLLChip {
+    /// Whose sound `OPLL_Clock` returns, by the `step` it was called at: in the melody, the channel's
+    /// (-1 for none, or for a channel that is drums); and in the drums, the channel the drum belongs to
+    /// (the bass drum the seventh's, the hi-hat and snare the eighth's, the tom and cymbal the ninth's),
+    /// each drum on two steps. (Found by playing each alone.)
+    package static let melodyChannel: InlineArray<18, Int8> = [-1, 6, 7, 8, -1, -1, -1, 0, 1, 2, -1, -1, -1, 3, 4, 5, -1, -1]
+    package static let drumChannel: InlineArray<18, Int8> = [8, 6, 7, 8, 7, 8, 6, -1, -1, -1, 7, 8, -1, -1, -1, -1, -1, 7]
+
+    /// The step the next `OPLL_Clock` will take, from 0 to 17.
+    package var step: Int { cycles }
+
+    /// True while the last three channels are the five drums.
+    package var drums: Bool { rhythm & 0x20 != 0 }
+
+    /// A channel's note as its registers have it: its frequency number, its block, and whether its
+    /// key is down.
+    package func note(_ channel: Int) -> (fnum: UInt16, block: UInt8, key: Bool) {
+        (fnum[channel], block[channel], kon[channel] != 0)
+    }
+
+    /// The drums whose keys are down, a bit for each as register $0E has them: the hi-hat lowest, then
+    /// the cymbal, the tom, the snare and the bass drum.
+    package var drumKeys: UInt8 { rhythm & 0x1F }
+}

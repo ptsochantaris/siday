@@ -610,6 +610,8 @@ private func chipName(_ chip: SoundChip) -> String {
     case .opl2: "The OPL2 FM chip, YM3812"
     case .opl3: "The OPL3 FM chip, YMF262"
     case .saa1099: "The SAA1099 chip"
+    case .ym2413: "The OPLL FM chip, YM2413, the MSX-MUSIC's"
+    case .y8950: "The MSX-AUDIO's chip, Y8950"
     case .sn76489: "The SN76489 chip"
     case .gf1: "The Gravis Ultrasound's GF1 chip"
     case .sbPro: "The Sound Blaster Pro's DSP"

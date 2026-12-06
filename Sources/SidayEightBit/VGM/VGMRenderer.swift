@@ -105,6 +105,12 @@ final class VGMRenderer: Renderer, ReferenceComparable {
                 case .saa:
                     chips.append(VGMSAA(clock: part.clock))
                     gains.append(Self.saaGain * file.volume * volume)
+                case .opll:
+                    chips.append(VGMOPLL(clock: part.clock, vrc7: file.vrc7))
+                    gains.append(Self.gain * file.volume * volume)
+                case .y8950:
+                    chips.append(VGMOPL(.y8950, clock: part.clock, samples: which == 0 ? file.y8950Memory : []))
+                    gains.append(Self.gain * file.volume * volume)
                 default:
                     chips.append(VGMOPL(part.chip, clock: part.clock))
                     gains.append(Self.gain * file.volume * volume)
@@ -140,6 +146,8 @@ final class VGMRenderer: Renderer, ReferenceComparable {
             case .dac: .sbPro
             case .sn: .sn76489
             case .saa: .saa1099
+            case .opll: .ym2413
+            case .y8950: .y8950
             }
             return part.two ? [chip, chip] : [chip]
         }
@@ -238,6 +246,12 @@ final class VGMRenderer: Renderer, ReferenceComparable {
                 at += 3
             case 0xAF:
                 write(.opl3, second: true, 0x100 | Int(byte(1)), byte(2))
+                at += 3
+            case 0x51, 0xA1:
+                write(.opll, second: command == 0xA1, Int(byte(1)), byte(2))
+                at += 3
+            case 0x5C, 0xAC:
+                write(.y8950, second: command == 0xAC, Int(byte(1)), byte(2))
                 at += 3
             case 0xA0:
                 // (The top bit of the register's number chooses the second.)
@@ -409,7 +423,7 @@ final class VGMRenderer: Renderer, ReferenceComparable {
                     switch kind {
                     case .dac, .opl3:
                         chips[stream.chip].write((stream.register >> 8 != 0 ? 0x100 : 0) | stream.register & 0xFF, value)
-                    case .opl, .opl2, .ay, .saa:
+                    case .opl, .opl2, .ay, .saa, .opll, .y8950:
                         chips[stream.chip].write(stream.register & 0xFF, value)
                     case .sn:
                         // A volume, of four bits; or a period, of ten in two bytes, in two writes.
@@ -598,7 +612,7 @@ final class VGMRenderer: Renderer, ReferenceComparable {
 
     func takeChannelsSampled(into sampled: UnsafeMutablePointer<Bool>) {
         eachChip { chip, from in
-            for voice in 0 ..< chip.voices { sampled[from + voice] = chip.sampled }
+            for voice in 0 ..< chip.voices { sampled[from + voice] = chip.isSampled(voice) }
         }
     }
 

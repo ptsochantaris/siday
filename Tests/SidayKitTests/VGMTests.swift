@@ -596,3 +596,66 @@ private func levels(_ renderer: any Renderer) -> [Float] {
         #expect(waves.ahead == 0)
     }
 }
+
+/// The writes that start a plain sine on a YM2413's first channel, at 440 Hz, and hold it: the
+/// listener's own instrument, its modulator silent and its carrier at full level, holding, and the
+/// channel at its loudest (0x122 in the fourth octave is 440 Hz at the chip's 49,716 samples a second).
+private let opllNote: [UInt8] = [(0x00, 0x20), (0x01, 0x21), (0x02, 0x3F), (0x03, 0x00), (0x04, 0xF0), (0x05, 0xF0),
+                                 (0x06, 0x00), (0x07, 0x00), (0x30, 0x00), (0x10, 0x22), (0x20, 0x19)]
+    .flatMap { [0x51, UInt8($0.0), UInt8($0.1)] }
+
+@Test func vgmOfAYM2413PlaysItsNoteFromTheMiddle() throws {
+    let renderer = try TuneLoader.load(vgm(opllNote + [0x61] + word(44100), ticks: 44100, clockAt: 0x10), format: .vgm, options: stereoOptions)
+    #expect(renderer.info.detail == "YM2413 (OPLL)")
+    #expect(renderer.info.chips == [.ym2413])
+    #expect(renderer.channelCount == 9)
+    let sound = stereo(renderer, seconds: 1)
+    #expect(abs(crossings(side(sound, 0)[4800...]) * 10 / 9 - 440) <= 2)
+    #expect(loudness(side(sound, 0)[4800...]) > 0.01)
+    // Both sides alike: the chip has one output.
+    #expect(loudness(side(sound, 0)) == loudness(side(sound, 1)))
+    // Its first channel's light is lit, and its note is the A above middle C.
+    var levels = [Float](repeating: 0, count: 9), pitches = [Float](repeating: 0, count: 9), struck = [Bool](repeating: false, count: 9)
+    renderer.takeChannelLevels(into: &levels)
+    renderer.takeChannelNotes(pitches: &pitches, struck: &struck)
+    #expect(levels[0] > 0.5 && levels[1 ..< 9].allSatisfy { $0 == 0 })
+    #expect(abs(pitches[0] - 69) < 0.05)
+    #expect(struck[0])
+}
+
+/// A Y8950's memory of samples, as a VGM file puts it there: 4 KB of ADPCM that swings up and down.
+private let y8950Samples: [UInt8] = {
+    let sound = (0 ..< 4096).map { $0 % 8 < 4 ? UInt8(0x77) : 0xFF }
+    return [0x67, 0x66, 0x88] + long(8 + sound.count) + long(0x40000) + long(0) + sound
+}()
+
+/// The writes that set the sample player playing its memory round and round, at a quarter of the
+/// chip's rate, at full level.
+private let y8950Playing: [UInt8] = [(0x07, 0x01), (0x08, 0x00), (0x09, 0x00), (0x0A, 0x00), (0x0B, 0xFF), (0x0C, 0x03),
+                                     (0x10, 0x00), (0x11, 0x40), (0x12, 0xFF), (0x07, 0x90)]
+    .flatMap { [0x5C, UInt8($0.0), UInt8($0.1)] }
+
+@Test func vgmOfAY8950PlaysItsFMAndItsSamples() throws {
+    // Its FM, as an OPL's.
+    let fm = try TuneLoader.load(vgm(note(0x5C) + [0x61] + word(44100), ticks: 44100, clockAt: 0x58), format: .vgm, options: stereoOptions)
+    #expect(fm.info.detail == "Y8950 (MSX-AUDIO)")
+    #expect(fm.info.chips == [.y8950])
+    #expect(fm.channelCount == 10)
+    let note = stereo(fm, seconds: 1)
+    #expect(abs(crossings(side(note, 0)[4800...]) * 10 / 9 - 440) <= 2)
+    // Its samples, from the memory the file filled, in the tenth voice, which plays samples.
+    let samples = try TuneLoader.load(vgm(y8950Samples + y8950Playing + [0x61] + word(44100), ticks: 44100, clockAt: 0x58),
+                                      format: .vgm, options: stereoOptions)
+    var sampled = [Bool](repeating: false, count: 10)
+    samples.takeChannelsSampled(into: &sampled)
+    #expect(sampled == [Bool](repeating: false, count: 9) + [true])
+    let sound = stereo(samples, seconds: 1)
+    #expect(loudness(side(sound, 0)[4800...]) > 0.01)
+    var levels = [Float](repeating: 0, count: 10)
+    samples.takeChannelLevels(into: &levels)
+    #expect(levels[9] > 0.1 && levels[0 ..< 9].allSatisfy { $0 == 0 })
+    // And without the memory filled, next to nothing: an empty memory is ADPCM that climbs steadily,
+    // which the filter that takes out what is steady takes away.
+    let empty = try TuneLoader.load(vgm(y8950Playing + [0x61] + word(44100), ticks: 44100, clockAt: 0x58), format: .vgm, options: stereoOptions)
+    #expect(loudness(side(stereo(empty, seconds: 1), 0)[4800...]) < loudness(side(sound, 0)[4800...]) / 10)
+}

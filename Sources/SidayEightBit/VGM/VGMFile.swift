@@ -35,6 +35,11 @@ struct VGMFile {
         case sn
         /// Philips' SAA1099: the SAM Coupé's, and two of them the Creative Music System's.
         case saa
+        /// The YM2413, the OPLL: the MSX's FM-PAC and MSX-MUSIC's, and the Sega Master System's FM
+        /// unit's; or Konami's VRC VII, made like it.
+        case opll
+        /// The Y8950, the MSX-AUDIO: the OPL, with a player of samples beside it.
+        case y8950
 
         /// Where a file gives its clock.
         var place: Int {
@@ -46,6 +51,8 @@ struct VGMFile {
             case .dac: 0x2C
             case .sn: 0x0C
             case .saa: 0xC8
+            case .opll: 0x10
+            case .y8950: 0x58
             }
         }
 
@@ -59,6 +66,8 @@ struct VGMFile {
             case .dac: 0x02
             case .sn: 0x00
             case .saa: 0x23
+            case .opll: 0x01
+            case .y8950: 0x0B
             }
         }
 
@@ -96,15 +105,19 @@ struct VGMFile {
     let ayType: UInt8, ayFlags: UInt8
     /// Which of the chips like the SN76489 it is.
     let snVariant: SN76489Variant
+    /// True if the YM2413 is Konami's VRC VII, as the top bit of its clock says.
+    let vrc7: Bool
+    /// What the file puts into the Y8950's memory of samples before it plays them: where each block
+    /// begins, and its bytes. (Of the first Y8950, where there are two.)
+    private(set) var y8950Memory: [(start: Int, bytes: [UInt8])] = []
     var title = "", game = "", system = "", author = "", date = "", notes = ""
 
     /// The other chips the format has, by where a file gives each one's clock, and their names, to
     /// say which one a file is for when it is not one of those played here.
     private static let others: [(place: Int, name: String)] = [
-        (0x10, "the YM2413 (OPLL)"),
         (0x30, "the YM2151 (OPM)"), (0x38, "Sega's PCM chip"),
         (0x40, "the RF5C68"), (0x44, "the YM2203 (OPN)"), (0x48, "the YM2608 (OPNA)"), (0x4C, "the YM2610 (OPNB)"),
-        (0x58, "the Y8950 (MSX-AUDIO)"), (0x60, "the YMF278B (OPL4)"), (0x64, "the YMF271 (OPX)"), (0x68, "the YMZ280B"),
+        (0x60, "the YMF278B (OPL4)"), (0x64, "the YMF271 (OPX)"), (0x68, "the YMZ280B"),
         (0x6C, "the RF5C164"), (0x70, "the 32X's PWM"), (0x80, "the Game Boy's"),
         (0x84, "the NES's"), (0x88, "the MultiPCM"), (0x8C, "the uPD7759"), (0x90, "the OKIM6258"),
         (0x98, "the OKIM6295"), (0x9C, "Konami's SCC"), (0xA0, "the K054539"), (0xA4, "the PC Engine's HuC6280"),
@@ -135,7 +148,7 @@ struct VGMFile {
         func byte(_ at: Int) -> UInt8 { at < headerEnd ? data[at] : 0 }
 
         for other in Self.others where clock(other.place) & 0x3FFF_FFFF != 0 {
-            throw .unsupported("a VGM file for \(other.name), which is not played: only the AdLib's and Sound Blaster's FM chips, the AY-3-8910, the SN76489, the SAA1099 and a DAC are")
+            throw .unsupported("a VGM file for \(other.name), which is not played: only the AdLib's and Sound Blaster's FM chips, the MSX's (the YM2413 and the Y8950), the AY-3-8910, the SN76489, the SAA1099 and a DAC are")
         }
         ayType = byte(0x78)
         ayFlags = byte(0x79)
@@ -152,6 +165,7 @@ struct VGMFile {
         variant.divider = flags & 0x08 != 0 ? 1 : 8
         variant.ncr = flags & 0x10 != 0
         snVariant = variant
+        vrc7 = clock(Chip.opll.place) & 0x8000_0000 != 0
         let used = Chip.allCases.map { ($0, clock($0.place)) }.filter { $0.1 & 0x3FFF_FFFF != 0 }
         guard !used.isEmpty else { throw .unsupported("a VGM file for no chip that is played") }
         guard used.count(where: { $0.0.isOPL }) <= 1 else { throw .unsupported("a VGM file for two kinds of FM chip at once, which is not played") }
@@ -171,7 +185,8 @@ struct VGMFile {
             // makes its sound when it is written to, whatever its clock.)
             let rate: Double = switch chip {
             case .opl3: (hertz / 288).rounded(.down)
-            case .opl, .opl2: (hertz / 72).rounded(.down)
+            case .opl, .opl2, .y8950: (hertz / 72).rounded(.down)
+            case .opll: hertz / 72
             case .ay: hertz / 8
             case .dac: 100_000.0
             case .sn: hertz / 16
@@ -244,7 +259,12 @@ struct VGMFile {
                 let type = Int(byte(2))
                 let size = Int(byte(3)) | Int(byte(4)) << 8 | Int(byte(5)) << 16 | Int(byte(6) & 0x7F) << 24
                 let from = at + 7, to = min(end, from + size)
-                if type < 0x40 {
+                if type == 0x88, to - from > 8, byte(6) & 0x80 == 0 {
+                    // The Y8950's memory of samples: how large it is, where the block goes in it, and
+                    // the block. (A top bit in the size is the second Y8950's, which is not played.)
+                    let place = Int(byte(11)) | Int(byte(12)) << 8 | Int(byte(13)) << 16 | Int(byte(14) & 0x7F) << 24
+                    y8950Memory.append((place, Array(data[from + 8 ..< to])))
+                } else if type < 0x40 {
                     blocks[type].append((banks[type].count, to - from))
                     banks[type] += data[from ..< to]
                 } else if type < 0x7F {
@@ -320,6 +340,8 @@ struct VGMFile {
             case .dac: "DAC (as a YM2612's)"
             case .sn: "SN76489"
             case .saa: "SAA1099"
+            case .opll: vrc7 ? "VRC VII" : "YM2413 (OPLL)"
+            case .y8950: "Y8950 (MSX-AUDIO)"
             }
             return (part.two ? "2 × " : "") + name + (part.chip == .opl2 && sides ? ", left and right" : "")
         }.joined(separator: " and ")

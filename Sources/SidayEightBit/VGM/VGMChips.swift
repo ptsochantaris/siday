@@ -27,6 +27,8 @@ protocol VGMSoundChip: AnyObject {
     var card: OPLCard? { get }
     /// True if its voices play recordings of sounds, samples, and not sounds of the chip's own.
     var sampled: Bool { get }
+    /// The same of one of its voices, for a chip some of whose voices play samples and some not.
+    func isSampled(_ voice: Int) -> Bool
     /// A sound has been started on it by the file: a note, for what is shown of the voices.
     func soundStarted()
     /// Keeps each of its voices' sound for its scope from now on, in `waves` as the voices from
@@ -39,35 +41,55 @@ protocol VGMSoundChip: AnyObject {
 extension VGMSoundChip {
     var card: OPLCard? { nil }
     var sampled: Bool { false }
+    func isSampled(_ voice: Int) -> Bool { sampled }
     func soundStarted() {}
     /// One for each of the player's frames.
     var wavesRate: Double { Double(outputSampleRate) }
 }
 
-/// An FM chip, on the card that played it.
+/// An FM chip, on the card that played it; or an MSX-AUDIO's, the Y8950, an OPL with a player of
+/// samples beside it.
 final class VGMOPL: VGMSoundChip {
     private let opl: OPLCard
     var card: OPLCard? { opl }
     let rate: Double
     let voices: Int
     private let isOPL: Bool
+    /// For a Y8950: what the file put into its memory of samples, put there again whenever it is reset.
+    private let samples: [(start: Int, bytes: [UInt8])]?
 
-    init(_ chip: VGMFile.Chip, clock: Double) {
+    init(_ chip: VGMFile.Chip, clock: Double, samples: [(start: Int, bytes: [UInt8])] = []) {
         // (In whole samples a second, as libvgm has it: a difference of a sample in fifty thousand.)
         rate = (clock / (chip == .opl3 ? 288 : 72)).rounded(.down)
-        opl = OPLCard(rate: rate)
-        voices = chip == .opl3 ? 18 : 9
+        opl = OPLCard(rate: rate, samples: chip == .y8950)
+        // (A Y8950's tenth voice is its player of samples.)
+        voices = chip == .opl3 ? 18 : chip == .y8950 ? 10 : 9
         isOPL = chip == .opl
+        self.samples = chip == .y8950 ? samples : nil
+        loadSamples()
     }
+
+    private func loadSamples() {
+        for block in samples ?? [] { opl.loadY8950Memory(at: block.start, block.bytes) }
+    }
+
+    func isSampled(_ voice: Int) -> Bool { samples != nil && voice == 9 }
 
     var samplesLeft: Int {
         get { opl.samplesLeft }
         set { opl.samplesLeft = newValue }
     }
 
-    func reset() { opl.reset() }
+    func reset() {
+        opl.reset()
+        loadSamples()
+    }
 
     func write(_ register: Int, _ value: UInt8) {
+        if samples != nil {
+            opl.writeY8950(register, value)
+            return
+        }
         // (The OPL has no choice of waves, and what an OPL2 would take as one it does not have.)
         if isOPL, register >= 0xE0 { return }
         opl.writeEither(register, value)
@@ -90,6 +112,46 @@ final class VGMOPL: VGMSoundChip {
 
     /// The card keeps them, at the chip's rate.
     func keepWaves(in waves: ChannelWaves, first: Int) { opl.keepWaves(in: waves, first: first, channels: voices) }
+    var wavesRate: Double { rate }
+}
+
+/// A YM2413, the OPLL, on the MSX's FM-PAC, the Master System's FM unit or Konami's VRC VII, on the card
+/// that plays it. Its sound is the same on both sides.
+final class VGMOPLL: VGMSoundChip {
+    private let opll: OPLLCard
+    var rate: Double { opll.rate }
+    var voices: Int { 9 }
+
+    init(clock: Double, vrc7: Bool) {
+        opll = OPLLCard(clock: clock, kind: vrc7 ? .ds1001 : .ym2413)
+    }
+
+    var samplesLeft: Int {
+        get { opll.samplesLeft }
+        set { opll.samplesLeft = newValue }
+    }
+
+    func reset() { opll.reset() }
+
+    func write(_ register: Int, _ value: UInt8) { opll.write(register, value) }
+
+    func render(into buffer: UnsafeMutablePointer<Float>, frames: Int, gain: Float, fade: Int, after: Int) -> Int {
+        opll.render(into: buffer, frames: frames, gain: gain, fade: fade, after: after)
+    }
+
+    func takeLevels(into levels: UnsafeMutablePointer<Float>) { opll.takeLevels(into: levels, voices: voices) }
+    func takeNotes(pitches: UnsafeMutablePointer<Float>, struck: UnsafeMutablePointer<Bool>) {
+        opll.takeNotes(pitches: pitches, struck: struck, voices: voices)
+    }
+
+    func takeSides(into sides: UnsafeMutablePointer<Float>) {
+        for voice in 0 ..< voices { sides[voice] = 0 }
+    }
+
+    func setMuted(_ muted: [Bool]) { opll.setMuted(muted) }
+
+    /// The card keeps them, at the chip's rate.
+    func keepWaves(in waves: ChannelWaves, first: Int) { opll.keepWaves(in: waves, first: first, channels: voices) }
     var wavesRate: Double { rate }
 }
 

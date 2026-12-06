@@ -26,6 +26,11 @@ public enum SoundChip: String, CaseIterable, Sendable {
     case sn76489
     /// The Gravis Ultrasound's, which mixed a tracker's samples itself.
     case gf1
+    /// Yamaha's YM2413, the OPLL: the MSX's FM-PAC and MSX-MUSIC's, and the Sega Master System's FM
+    /// unit's.
+    case ym2413
+    /// Yamaha's Y8950: the MSX-AUDIO's, an OPL with a player of samples beside it.
+    case y8950
     /// The Sound Blaster Pro's DSP, which played what a tracker had mixed.
     case sbPro
     /// Roland's LA32, the synthesiser of the MT-32 and of its later kind, the CM-32L and the LAPC-I card.
