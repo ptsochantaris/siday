@@ -3,6 +3,8 @@
 
 import Foundation
 @testable import SidayEightBit
+@testable import SidayFoundation
+@testable import SidayKit
 import Testing
 
 // MoonBlaster's replayer is to write what Moonsoft's own driver writes, in the same order at every
@@ -59,4 +61,100 @@ func moonBlasterWritesWhatItsDriverWrites() throws {
     }
     print("MoonBlaster: \(same) of \(songs) songs write what the driver writes")
     #expect(songs > 0)
+}
+
+// Songs made here, for what can be checked without the driver.
+
+/// A MoonBlaster song of one position, a pattern of one row and then its end, as `rows` (thirteen
+/// cells each, uncrunched), with its channels on `chipSet` and its instruments the first of each
+/// chip's; going round to its start if `loops`.
+private func moonBlasterSong(_ rows: [[UInt8]], chipSet: [UInt8] = [2, 2, 2, 2, 2, 2, 2, 2, 2, 3], speed: UInt8 = 6,
+                             loops: Bool = true, title: String = "Test tune", kit: String = "TESTKIT") -> [UInt8] {
+    var header = [UInt8](repeating: 0, count: 0x178)
+    header[0x000] = 0 // one position
+    // MSX-AUDIO voice 1: a plain sine, the modulator silent, the carrier at full level.
+    header.replaceSubrange(0x003 ..< 0x00C, with: [0x21, 0x21, 0x3F, 0x00, 0xF0, 0xF0, 0x0F, 0x0F, 0x01])
+    // MSX-MUSIC instrument 1: the chip's own first instrument, at full volume.
+    header[0x0A3] = 0x01
+    header[0x0A4] = 0x00
+    header.replaceSubrange(0x0C3 ..< 0x0CD, with: chipSet)
+    header[0x0CD] = speed
+    header[0x0CE] = 0x00
+    let name = Array(title.utf8)
+    header.replaceSubrange(0x0CF ..< 0x0CF + name.count, with: name)
+    for ch in 0 ..< 9 {
+        header[0x0F8 + ch] = 1
+        header[0x101 + ch] = 1
+    }
+    var kitName = Array(kit.utf8) + [UInt8](repeating: 0x20, count: 8)
+    kitName = Array(kitName.prefix(8))
+    header.replaceSubrange(0x140 ..< 0x148, with: kitName)
+    header[0x177] = loops ? 0 : 0xFF
+    let end: [UInt8] = [UInt8](repeating: 0, count: 12) + [0x18]
+    let pattern: [UInt8] = rows.flatMap { $0 } + end
+    let start = 0x178 + 1 + 2
+    let order: [UInt8] = [1, UInt8(start & 0xFF), UInt8(start >> 8)]
+    return header + order + pattern
+}
+
+/// A row with a note on the first channel (A of the fourth octave, 58, the A at 440 Hz) and nothing else.
+private let aNote: [UInt8] = [58] + [UInt8](repeating: 0, count: 12)
+
+private func sound(_ renderer: any Renderer, seconds: Double) -> [Float] {
+    let frames = Int(seconds * Double(outputSampleRate))
+    var buffer = [Float](repeating: 0, count: frames * 2)
+    buffer.withUnsafeMutableBufferPointer { renderer.render(into: $0.baseAddress!, frames: frames) }
+    return stride(from: 0, to: buffer.count, by: 2).map { buffer[$0] }
+}
+
+@Test func moonBlasterSongPlaysItsNoteOnItsChip() throws {
+    let renderer = try TuneLoader.load(moonBlasterSong([aNote]), format: .mbm, path: "music/Test.mbm")
+    #expect(renderer.info.format == "MBM")
+    #expect(renderer.info.title == "Test tune")
+    #expect(renderer.info.chips == [.ym2413])
+    #expect(renderer.info.detail == "MoonBlaster 1.4, MSX-MUSIC, 60 Hz")
+    #expect(renderer.endsByLooping)
+    let heard = sound(renderer, seconds: 1)
+    #expect(heard[24000...].map { $0 * $0 }.reduce(0, +) > 1)
+    var pitches = [Float](repeating: 0, count: renderer.channelCount), struck = [Bool](repeating: false, count: renderer.channelCount)
+    renderer.takeChannelNotes(pitches: &pitches, struck: &struck)
+    #expect(abs(pitches[0] - 69) < 0.1)
+}
+
+@Test func moonBlasterSongOnBothChipsAndToItsEnd() throws {
+    let renderer = try TuneLoader.load(moonBlasterSong([aNote], chipSet: [3, 3, 3, 3, 3, 3, 3, 3, 3, 3], loops: false),
+                                       format: .mbm, path: "music/Test [50Hz].mbm")
+    #expect(renderer.info.chips == [.y8950, .ym2413])
+    #expect(renderer.info.detail == "MoonBlaster 1.4, MSX-AUDIO and MSX-MUSIC, 50 Hz")
+    #expect(!renderer.endsByLooping)
+    // Its two rows, of six ticks at 50.16 a second, and the six more the replayer takes to read on to
+    // the next position and find there is none, and a second for its last notes to die away.
+    #expect(abs(renderer.knownLength! - (18.0 / 50.16 + 1)) < 0.03)
+}
+
+@Test func moonBlasterSongTakesTheKitItNamesFromThoseBesideIt() throws {
+    var memory = [UInt8](repeating: 0x77, count: 0x8000)
+    memory[0] = 0xFF
+    let table = [UInt8](repeating: 0, count: 0x38)
+    let kits = CompanionFolder.pack([("OTHER.MBK", table + [UInt8](repeating: 0, count: 0x8000)), ("testkit.mbk", table + memory)])
+    let song = try MoonBlasterSong(moonBlasterSong([aNote]))
+    #expect(song.kitName == "TESTKIT")
+    #expect(MoonBlasterKit.named(song.kitName, orSong: "Test.mbm", in: kits)?.memory.first == 0xFF)
+    // One of the song's own name, if none is of the name it gives.
+    #expect(MoonBlasterKit.named("NOSUCH", orSong: "OTHER.mbm", in: kits)?.memory.first == 0)
+    #expect(MoonBlasterKit.named("NOSUCH", orSong: "Test.mbm", in: kits) == nil)
+}
+
+@Test func moonBlasterSongWithoutItsKitSaysSo() throws {
+    // A sample started, and no kit.
+    let row: [UInt8] = [0, 0, 0, 0, 0, 0, 0, 0, 0, 20, 0x40, 0x10, 0]
+    let renderer = try TuneLoader.load(moonBlasterSong([row]), format: .mbm, path: "music/Test.mbm")
+    #expect(renderer.info.shortfalls.contains { $0.contains("TESTKIT.MBK, which was not found") })
+}
+
+@Test func moonBlasterSongSavedInEditModeIsRefused() {
+    var data = moonBlasterSong([aNote])
+    data[0] = 0xFF
+    #expect(throws: TuneError.self) { try MoonBlasterSong(data) }
+    #expect(throws: TuneError.self) { try MoonBlasterSong(Array(data.prefix(0x100))) }
 }

@@ -106,6 +106,7 @@
 				<string>build.bru.siday.tune.kris</string>
 				<string>build.bru.siday.tune.lion</string>
 				<string>build.bru.siday.tune.lme</string>
+				<string>build.bru.siday.tune.mbm</string>
 				<string>build.bru.siday.tune.mc</string>
 				<string>build.bru.siday.tune.mcmd</string>
 				<string>build.bru.siday.tune.mcr</string>
@@ -357,6 +358,7 @@
 				<string>kris</string>
 				<string>lion</string>
 				<string>lme</string>
+				<string>mbm</string>
 				<string>mc</string>
 				<string>mcmd</string>
 				<string>mcr</string>
@@ -2031,6 +2033,23 @@
 				<key>public.filename-extension</key>
 				<array>
 					<string>lme</string>
+				</array>
+			</dict>
+		</dict>
+		<dict>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>public.data</string>
+			</array>
+			<key>UTTypeDescription</key>
+			<string>MBM music</string>
+			<key>UTTypeIdentifier</key>
+			<string>build.bru.siday.tune.mbm</string>
+			<key>UTTypeTagSpecification</key>
+			<dict>
+				<key>public.filename-extension</key>
+				<array>
+					<string>mbm</string>
 				</array>
 			</dict>
 		</dict>
