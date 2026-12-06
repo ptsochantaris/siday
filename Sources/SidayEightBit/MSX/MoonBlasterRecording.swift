@@ -116,6 +116,11 @@ struct MoonBlasterRecording {
             put(0x20, Self.long(waited - loopSamples))
         }
         put(0x34, Self.long(0x100 - 0x34))
+        // As loud as tunes of other kinds, by the middle of them: 2^(-22/32), 4.1 dB down. (Levelled,
+        // the middle of 200 songs of the collection would have been turned down 5.1 dB, and is now
+        // turned down 0.9, as forty of each of VGM, SAP and SID are 0.7, 2.1 and about nought;
+        // measured 2026-12-06.)
+        put(0x7C, [UInt8(0x100 - 22)])
         if usesY8950 { put(0x58, Self.long(Int(Self.clock))) }
         if usesPSG {
             put(0x74, Self.long(Int(Self.clock / 2)))
