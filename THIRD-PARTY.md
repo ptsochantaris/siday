@@ -1193,6 +1193,17 @@ through until something is written there.
   distributed under the GNU General Public License, version 2 or later, with the rest of this project
 - Source: https://github.com/nukeykt/Nuked-OPL3
 
+## Nuked-OPLL — the FM chip of the MSX's FM-PAC and MSX-MUSIC
+
+`Sources/SidayChips/OPLL/OPLLChip.swift` and `OPLLTables.swift` are a Swift port of Nuked-OPLL 1.0.2,
+an emulator of the Yamaha YM2413 (OPLL) and its kin: Konami's VRC VII, and Yamaha's YM2413B, YMF281,
+YM2420 and YM2423, with each one's built-in instruments.
+
+- Copyright (C) 2019-2023 Nuke.YKT
+- Its thanks: siliconpr0n.org (digshadow, John McMaster) for the VRC VII decap and die shot
+- GNU General Public License, version 2 or later
+- Source: https://github.com/nukeykt/Nuked-OPLL
+
 ## libADLMIDI — General MIDI on the FM chip
 
 `Sources/SidayEightBit/MIDI/ADLMIDISynth.swift` and `MIDIFMRenderer.swift` are a Swift port of
