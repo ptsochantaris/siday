@@ -117,7 +117,15 @@ struct MoonBlasterRecording {
         }
         put(0x34, Self.long(0x100 - 0x34))
         if usesY8950 { put(0x58, Self.long(Int(Self.clock))) }
-        if usesPSG { put(0x74, Self.long(Int(Self.clock / 2))) }
+        if usesPSG {
+            put(0x74, Self.long(Int(Self.clock / 2)))
+            // The PSG as loud beside the FM chips as libkss has it, which is 5.2 dB under what the VGM
+            // player gives it (measured, 2026-12-06): in the extra header, at 0xC0, its list of the
+            // chips' volumes, the PSG's at 141/256 of its own.
+            put(0xBC, Self.long(0xC0 - 0xBC))
+            put(0xC0, Self.long(12) + Self.long(0) + Self.long(0xCC - 0xC8))
+            put(0xCC, [1, 0x12, 0x00] + Self.word(0x8000 | 141))
+        }
         vgm = header + commands
     }
 
