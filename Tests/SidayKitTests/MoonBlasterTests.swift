@@ -158,11 +158,29 @@ private func sound(_ renderer: any Renderer, seconds: Double) -> [Float] {
     #expect(none.info.shortfalls.contains { $0.contains("saved with no kit") })
 }
 
-@Test func moonBlasterSongSavedInEditModeIsRefused() {
-    var data = moonBlasterSong([aNote])
-    data[0] = 0xFF
-    #expect(throws: TuneError.self) { try MoonBlasterSong(data) }
-    #expect(throws: TuneError.self) { try MoonBlasterSong(Array(data.prefix(0x100))) }
+/// A song of one position and one pattern, as `moonBlasterSong` makes it, saved in edit mode: 0xFF, the
+/// header, all 200 positions (those past the first as the editor leaves them, each its own number), the
+/// last position again, the places of all 76 patterns (the unused ones where the used one ends), and
+/// the pattern.
+private func editModeSong(_ user: [UInt8]) -> [UInt8] {
+    let pattern = Array(user[(0x178 + 1 + 2)...])
+    var song = Array(user[..<0x178]) + [user[0x178]] + (1 ..< 200).map { UInt8($0) } + [user[0]]
+    let end = 0x2D9 + pattern.count
+    song += [0xD9, 0x02] + (1 ..< 76).flatMap { _ in [UInt8(end & 0xFF), UInt8(end >> 8)] }
+    return [0xFF] + song + pattern + [0]
+}
+
+@Test func moonBlasterSongSavedInEditModeIsPlayedAsItWouldBeInUserMode() throws {
+    let user = moonBlasterSong([aNote, aNote])
+    let edit = editModeSong(user)
+    #expect(try Array(MoonBlasterSong(edit).data.prefix(user.count + 1)) == user + [0])
+    let renderer = try TuneLoader.load(edit, format: .mbm, path: "music/Test.mbm")
+    #expect(renderer.info.title == "Test tune")
+    // One that is not as the editor saves it is refused.
+    #expect(throws: TuneError.self) { try MoonBlasterSong(Array(edit.prefix(0x200))) }
+    var wrong = edit
+    wrong[1 + 0x241] = 0x10
+    #expect(throws: TuneError.self) { try MoonBlasterSong(wrong) }
 }
 
 @Test func moonBlasterSongThatChangesEachTimeRoundGoesRoundAsAModuleDoes() throws {

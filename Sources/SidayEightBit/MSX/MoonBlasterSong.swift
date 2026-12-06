@@ -46,13 +46,11 @@ struct MoonBlasterSong {
     /// True if the MSX-MUSIC's last three channels are its five drums.
     var drums: Bool { data[0x0CE] & 0x20 != 0 }
 
-    init(_ data: [UInt8]) throws(TuneError) {
-        guard data.count >= 0x179 else { throw .malformed("an MBM file too short to be a MoonBlaster song") }
-        // (A song saved in the editor's own way, "edit mode", begins with 0xFF; MoonBlaster's replayer
-        // did not play those.)
-        guard data[0] != 0xFF else {
-            throw .unsupported("a MoonBlaster song saved in edit mode, which MoonBlaster's own replayer does not play: only songs saved in user mode are")
-        }
+    init(_ file: [UInt8]) throws(TuneError) {
+        guard file.count >= 0x179 else { throw .malformed("an MBM file too short to be a MoonBlaster song") }
+        // (A song saved in the editor's own way, "edit mode", is played as it would have been saved for
+        // playing.)
+        let data = file[0] == 0xFF ? try Self.userMode(fromEditMode: file) : file
         self.data = data + [UInt8](repeating: 0, count: data.count + 0x10000)
         size = data.count
         positions = 0x178
@@ -67,6 +65,38 @@ struct MoonBlasterSong {
                 throw .malformed("a MoonBlaster song whose patterns are not in the file")
             }
         }
+    }
+
+    /// A song saved in edit mode, as MoonBlaster would have saved it in user mode. Edit mode is the
+    /// editor's own: after a first byte of 0xFF, the same header; then a list of all 200 positions the
+    /// editor has room for (with those past the song's last as the editor left them), the song's last
+    /// position again, and the places of all 76 of its patterns (from the header, not from the 0xFF),
+    /// the first at 0x2D9; then the patterns, packed as user mode has them. User mode keeps the song's
+    /// positions, and as many patterns as the highest of them, each where the one before it ends, and
+    /// a nought after them. (So made, the two songs of the collection saved both ways, and not changed
+    /// in between, are each the song as saved in user mode, byte for byte, but for its kit's name.)
+    private static func userMode(fromEditMode file: [UInt8]) throws(TuneError) -> [UInt8] {
+        let song = Array(file.dropFirst())
+        func malformed() -> TuneError { .malformed("a MoonBlaster song saved in edit mode, not as the editor saves one") }
+        let tableAt = 0x241, patternsAt = 0x2D9
+        guard song.count >= patternsAt, song[0x240] == song[0] else { throw malformed() }
+        let positions = Array(song[0x178 ... 0x178 + Int(song[0])])
+        let count = Int(positions.max() ?? 0)
+        guard (1 ... 76).contains(count), !positions.contains(0) else { throw malformed() }
+        let places = (0 ..< 76).map { Int(song[tableAt + 2 * $0]) | Int(song[tableAt + 2 * $0 + 1]) << 8 }
+        var result = Array(song[..<0x178]) + positions
+        let table = result.count
+        result += [UInt8](repeating: 0, count: 2 * count)
+        for pattern in 0 ..< count {
+            let start = places[pattern]
+            guard (patternsAt ... song.count).contains(start) else { throw malformed() }
+            // (A pattern ends where the next of them, by place, begins.)
+            let end = places.filter { $0 > start && $0 <= song.count }.min() ?? song.count
+            result[table + 2 * pattern] = UInt8(result.count & 0xFF)
+            result[table + 2 * pattern + 1] = UInt8(result.count >> 8)
+            result += song[start ..< end]
+        }
+        return result + [0]
     }
 
     /// A byte of the song as the replayer finds it in the MSX's memory, by its address there: the

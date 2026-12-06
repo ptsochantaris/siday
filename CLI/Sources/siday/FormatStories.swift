@@ -4655,7 +4655,8 @@ samples. The samples are kept in a kit, an .MBK file, which several songs may sh
 its kit inside itself.
 
 A song saved to be played ("user mode") is an .MBM file. MoonBlaster could also save a song in its
-own editor's way ("edit mode"), which its replayer did not play.
+own editor's way ("edit mode"), with room kept for all the positions and patterns the editor could
+hold, which its replayer did not play. The music in it is the same.
 
 ### How siday plays it
 
@@ -4692,8 +4693,10 @@ Worth knowing, about siday's choices and the replayer's own ways:
 
 ### Differences and limits
 
-- **Edit mode:** A song saved in edit mode is not played, and says so. The collection has a folder of
-  them.
+- **Edit mode:** A song saved in edit mode is played as if it had been saved in user mode. siday makes
+  the user-mode song from it: the positions the song uses, and the patterns they use. For the two
+  songs of the collection that were saved both ways and not changed in between, what siday makes is
+  the user-mode file byte for byte, apart from the kit's name, which their authors changed.
 - **Damaged songs:** In two songs, a run of empty cells runs past the end of its row. The driver goes
   on writing over the MSX's memory, and what it plays from there cannot be followed. siday ends the
   run at the row's end, and the song says so. A note or sample a damaged song asks for past the end of
