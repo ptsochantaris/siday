@@ -78,8 +78,11 @@ struct MoonBlasterRecording {
             ticks.append(writes.take())
         }
 
+        // Without its kit there is nothing in the Y8950's memory to play, and its sample player is left
+        // out: started, it would play what is there, which is only noughts, and is heard as a click.
+        let hasKit = kit.map { !$0.memory.isEmpty } ?? false
         usesOPLL = writes.opllKeyed
-        usesY8950 = writes.y8950Keyed
+        usesY8950 = writes.y8950Keyed || hasKit && writes.samplesStarted
         usesPSG = writes.psgHeard
         startsSamples = writes.samplesStarted
         damage = player.damage
@@ -87,7 +90,7 @@ struct MoonBlasterRecording {
 
         // The recording: its header, the kit, and the ticks, each a wait apart.
         var commands: [UInt8] = []
-        if usesY8950, let kit, !kit.memory.isEmpty {
+        if usesY8950, hasKit, let kit {
             let size = 8 + kit.memory.count
             commands += [0x67, 0x66, 0x88] + Self.long(size) + Self.long(0x40000) + Self.long(0) + kit.memory
         }
@@ -103,7 +106,9 @@ struct MoonBlasterRecording {
             for write in tick {
                 switch write.chip {
                 case 0 where usesOPLL: commands += [0x51, write.register, write.value]
-                case 1 where usesY8950: commands += [0x5C, write.register, write.value]
+                // (Its sample player's registers are $07 and $09 to $12; $08 is also the FM's.)
+                case 1 where usesY8950 && (hasKit || !(0x07 ... 0x12).contains(write.register) || write.register == 0x08):
+                    commands += [0x5C, write.register, write.value]
                 case 2 where usesPSG: commands += [0xA0, write.register, write.value]
                 default: break
                 }
@@ -163,6 +168,8 @@ struct MoonBlasterRecording {
         private var pending: [(chip: UInt8, register: UInt8, value: UInt8)] = []
         /// The YM2413's registers, the Y8950's and the PSG's, one after the other.
         private(set) var registers = [UInt8](repeating: 0, count: 0x40 + 0x100 + 0x10)
+        /// Whether each chip was heard: the YM2413, the Y8950's FM (`samplesStarted` for its samples),
+        /// and the PSG.
         var opllKeyed = false, y8950Keyed = false, psgHeard = false, samplesStarted = false
 
         func take() -> [(chip: UInt8, register: UInt8, value: UInt8)] {
@@ -181,10 +188,7 @@ struct MoonBlasterRecording {
             pending.append((1, register, value))
             registers[0x40 + Int(register)] = value
             if (0xB0 ... 0xB8).contains(register), value & 0x20 != 0 { y8950Keyed = true }
-            if register == 0x07, value & 0x80 != 0 {
-                y8950Keyed = true
-                samplesStarted = true
-            }
+            if register == 0x07, value & 0x80 != 0 { samplesStarted = true }
         }
 
         func psg(_ register: UInt8, _ value: UInt8) {
@@ -215,6 +219,11 @@ extension MoonBlasterRecording {
         }
         let european = has(fileName, "[50hz]") || has(song.title, "50hz") || has(song.title, "50 hz")
         let recording = MoonBlasterRecording(song, kit: kit, european: european)
+        // One that plays only samples has nothing to be heard without its kit.
+        if !recording.usesOPLL, !recording.usesY8950, !recording.usesPSG, recording.startsSamples {
+            throw song.kitName == "NONE" ? .unsupported("a MoonBlaster song that plays only samples, saved with no kit of them")
+                : .missingCompanion("its samples are kept in a kit of their own, \(song.kitName).MBK, which was not found")
+        }
         let renderer = try VGMRenderer(recording.vgm, options: options)
         if let round = recording.round { renderer.goesRound(after: round.first, every: round.pass) }
         renderer.describe { info in

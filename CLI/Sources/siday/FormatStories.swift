@@ -4674,7 +4674,8 @@ samples one too.
 Worth knowing, about siday's choices and the replayer's own ways:
 
 - **Kits:** siday takes a song's kit from beside it: the one the song names, or failing that, the one
-  of the song's own name. Without it, the song's samples are silent, and it says so. Some songs were
+  of the song's own name. Without it, the song's samples are silent, and it says so (and one that
+  plays nothing but samples is not played at all). Some songs were
   saved with no kit at all (they name it "NONE"). On the MSX they played whatever kit was already in
   memory, and there is no knowing which; siday says so, and their samples are silent too.
 - **Timing:** The replayer ticks once each time the MSX's picture is drawn: 59.92 times a second on a

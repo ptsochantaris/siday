@@ -152,13 +152,21 @@ private func sound(_ renderer: any Renderer, seconds: Double) -> [Float] {
 }
 
 @Test func moonBlasterSongWithoutItsKitSaysSo() throws {
-    // A sample started, and no kit.
-    let row: [UInt8] = [0, 0, 0, 0, 0, 0, 0, 0, 0, 20, 0x40, 0x10, 0]
+    // A note, a sample started, and no kit.
+    let row: [UInt8] = [58, 0, 0, 0, 0, 0, 0, 0, 0, 20, 0x40, 0x10, 0]
     let renderer = try TuneLoader.load(moonBlasterSong([row]), format: .mbm, path: "music/Test.mbm")
     #expect(renderer.info.shortfalls.contains { $0.contains("TESTKIT.MBK, which was not found") })
+    // And the samples are not heard: started with nothing in the Y8950's memory, they would click.
+    #expect(renderer.info.chips == [.ym2413])
+    let unsampled = try TuneLoader.load(moonBlasterSong([aNote]), format: .mbm, path: "music/Test.mbm")
+    #expect(sound(renderer, seconds: 1) == sound(unsampled, seconds: 1))
     // One saved with no kit says that.
     let none = try TuneLoader.load(moonBlasterSong([row], kit: "NONE"), format: .mbm, path: "music/Test.mbm")
     #expect(none.info.shortfalls.contains { $0.contains("saved with no kit") })
+    // One that plays only samples has nothing to be heard without its kit.
+    let only = moonBlasterSong([[0] + row.dropFirst()], chipSet: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1])
+    let refused = #expect(throws: TuneError.self) { try TuneLoader.load(only, format: .mbm, path: "music/Test.mbm") }
+    #expect(refused?.description == "its samples are kept in a kit of their own, TESTKIT.MBK, which was not found")
 }
 
 /// A song of one position and one pattern, as `moonBlasterSong` makes it, saved in edit mode: 0xFF, the
