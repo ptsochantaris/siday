@@ -200,7 +200,7 @@ struct ShortfallMark {
             .class(player.shortfallsShown ? "shortfall on" : "shortfall"),
             .title("\(Tune.shortfallHeading) \(why)"), .custom(name: "aria-label", value: "\(Tune.shortfallHeading) \(why)"),
             .custom(name: "aria-expanded", value: player.shortfallsShown ? "true" : "false")
-        ) { "≈" }
+        ) {}
             .onClick { player.toggleShortfalls() }
     }
 }
@@ -573,7 +573,7 @@ struct Row {
             // that says why.
             if let why = player.shortfalls(ofFile: index) {
                 span(.class("shortfall"), .title("\(Tune.shortfallHeading) \(why)"), .custom(name: "aria-label", value: "\(Tune.shortfallHeading) \(why)"),
-                     .custom(name: "role", value: "img")) { "≈" }
+                     .custom(name: "role", value: "img")) {}
             }
             button(.class("remove"), .title("Take out of the list"), .custom(name: "aria-label", value: "Take out of the list")) { "×" }
                 .onClick { player.remove(index) }

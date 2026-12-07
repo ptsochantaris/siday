@@ -124,7 +124,7 @@ struct PlaylistView: View {
                 Spacer()
                 if let why = tune.shortfalls {
                     Image(systemName: "exclamationmark.triangle")
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.orange)
                         .help("\(Tune.shortfallHeading) \(why)")
                         .accessibilityLabel(Text("\(Tune.shortfallHeading) \(why)"))
                 }

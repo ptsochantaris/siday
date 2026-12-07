@@ -299,7 +299,8 @@ struct Details: View {
                             .labelStyle(.iconOnly)
                     }
                     .buttonStyle(.borderless)
-                    .foregroundStyle(.secondary)
+                    // (Tinted, to be seen; as the web player's is.)
+                    .foregroundStyle(.orange)
                     .help("\(Tune.shortfallHeading) \(tune.shortfalls.joined(separator: " "))")
                 }
             }

@@ -162,9 +162,9 @@ Alongside the player and its list are:
 - **the settings**, which are the command-line player's options.
 
 A song is rendered to its end as soon as it starts, far faster than it plays, so you can jump to any
-point in it. A tune that isn't played quite as its file asks has a small ≈ beside its name: see
-[Playback caveats](#playback-caveats). Press the name of the tune's format, beside its title, to read
-what [FORMATS.md](FORMATS.md) says about it while the tune plays.
+point in it. A tune that isn't played quite as its file asks has a small amber warning triangle
+beside its name: see [Playback caveats](#playback-caveats). Press the name of the tune's format,
+beside its title, to read what [FORMATS.md](FORMATS.md) says about it while the tune plays.
 
 Each light is also a button that mutes its voice, or plays it alone: see
 [Muting a voice](#muting-a-voice).
@@ -430,8 +430,8 @@ to a setting that changes the sound, is handled the same way.
 ## Playback caveats
 
 A file that is played with something missing or substituted says so, in a sentence for each thing:
-"Three of its instruments play through plug-ins, and are not heard." The page puts a small ≈ beside
-its name, and `siday --list --shortfalls` prints the sentences. Only what the tune itself uses is
+"Three of its instruments play through plug-ins, and are not heard." The page and the app put a
+warning triangle beside its name, and `siday --list --shortfalls` prints the sentences. Only what the tune itself uses is
 mentioned, and only what might be heard.
 
 **Not played:**
