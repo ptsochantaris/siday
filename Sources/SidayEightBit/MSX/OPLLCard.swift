@@ -38,6 +38,9 @@ final class OPLLCard {
 
     /// What each channel put out in the sample last made, melody and drums added up.
     private var heard = InlineArray<9, Int32>(repeating: 0)
+    /// Whose sound each step puts out (`OPLLChip.melodyChannel` and `drumChannel`), kept here: read
+    /// from the chip's type, each read was a call that checked the table had been made.
+    private let melodyChannel = OPLLChip.melodyChannel, drumChannel = OPLLChip.drumChannel
     private var lows = InlineArray<9, Int32>(repeating: .max), highs = InlineArray<9, Int32>(repeating: .min)
     /// The channels left out of the sound, a bit for each; a reset does not undo it.
     private var muted: UInt32 = 0
@@ -140,9 +143,9 @@ final class OPLLCard {
             let made = clock()
             let m = Int32(made.m), r = Int32(made.r)
             sum += m + r
-            let melody = Int(OPLLChip.melodyChannel[at])
+            let melody = Int(melodyChannel[at])
             if melody >= 0, !drums || melody < 6 { heard[melody] += m }
-            let drum = Int(OPLLChip.drumChannel[at])
+            let drum = Int(drumChannel[at])
             if drum >= 0, drums { heard[drum] += r }
         }
         for channel in 0 ..< 9 {

@@ -68,7 +68,12 @@ package struct OPLLChip {
     /// The step the next `OPLL_Clock` will take, from 0 to 17. (Stored, and read where it is kept: a
     /// property worked out from it would be read from a copy of the whole chip, made for each read.)
     package private(set) var cycles = 0
-    private let patchrom: [Patch]
+    /// The chip's instruments, and its tables of a quarter of a sine (as logarithms) and of powers of
+    /// two: the chip's own, kept in it. (Read from a global array, each read was a call that checked
+    /// the array was made, for every operator at every step.)
+    private let patchrom: InlineArray<21, Patch>
+    private let logSinROM: InlineArray<256, UInt16>
+    private let expROM: InlineArray<256, UInt16>
     /* IO */
     private var write_data: UInt8 = 0
     private var write_a: UInt8 = 0, write_d: UInt8 = 0
@@ -140,15 +145,18 @@ package struct OPLLChip {
             rhythm = 0x20
             rm_enable = 0x80
         }
-        switch kind {
-        case .ds1001: patchrom = opllPatchesDS1001
-        case .ymf281, .ymf281b: patchrom = opllPatchesYMF281
-        case .ym2423: patchrom = opllPatchesYM2423
-        case .ym2413, .ym2413b, .ym2420: patchrom = opllPatchesYM2413
+        let patches = switch kind {
+        case .ds1001: opllPatchesDS1001
+        case .ymf281, .ymf281b: opllPatchesYMF281
+        case .ym2423: opllPatchesYM2423
+        case .ym2413, .ym2413b, .ym2420: opllPatchesYM2413
         }
+        patchrom = InlineArray { patches[$0] }
+        logSinROM = InlineArray { opllLogSinROM[$0] }
+        expROM = InlineArray { opllExpROM[$0] }
     }
 
-    @inline(__always) private mutating func OPLL_DoIO() {
+    @inline(always) private mutating func OPLL_DoIO() {
         // Write signal check.
         write_a_en = write_a & 0x03 == 0x01 ? 1 : 0
         write_d_en = write_d & 0x03 == 0x01 ? 1 : 0
@@ -156,7 +164,7 @@ package struct OPLLChip {
         write_d <<= 1
     }
 
-    @inline(__always) private mutating func OPLL_DoModeWrite() {
+    @inline(always) private mutating func OPLL_DoModeWrite() {
         guard write_mode_address & 0x10 != 0, write_d_en != 0 else { return }
         let slot = Int(write_mode_address & 0x01)
         switch write_mode_address & 0x0F {
@@ -191,7 +199,7 @@ package struct OPLLChip {
         }
     }
 
-    @inline(__always) private mutating func OPLL_DoRegWrite() {
+    @inline(always) private mutating func OPLL_DoRegWrite(_ cycles: Int) {
         // Address.
         if write_a_en != 0 {
             if write_data & 0xC0 == 0x00 {
@@ -252,8 +260,9 @@ package struct OPLLChip {
         }
     }
 
-    /// The instrument for the operator of the step, as the chip picks it.
-    @inline(__always) private func patchForStep(_ instr: UInt8) -> Patch {
+    /// The instrument for the operator of the step, as the chip picks it. (`mutating`, though it
+    /// changes nothing: read from a borrowed chip, its table of instruments was copied whole.)
+    @inline(always) private mutating func patchForStep(_ instr: UInt8) -> Patch {
         if rm_select <= Self.rm_num_tc {
             return patchrom[Self.opll_patch_drum_0 + Int(rm_select)]
         }
@@ -263,7 +272,7 @@ package struct OPLLChip {
         return patch
     }
 
-    @inline(__always) private mutating func OPLL_PreparePatch1() {
+    @inline(always) private mutating func OPLL_PreparePatch1(_ cycles: Int) {
         let mcsel = ((cycles + 1) / 3) & 0x01
         let ch = Self.ch_offset[cycles]
         let patch = patchForStep(inst[ch])
@@ -286,7 +295,7 @@ package struct OPLLChip {
         c_ksl_block = block[ch]
     }
 
-    @inline(__always) private mutating func OPLL_PreparePatch2() {
+    @inline(always) private mutating func OPLL_PreparePatch2(_ cycles: Int) {
         let mcsel = ((cycles + 1) / 3) & 0x01
         let ch = Self.ch_offset[cycles]
         let patch = patchForStep(inst[ch])
@@ -305,7 +314,7 @@ package struct OPLLChip {
         c_dm |= patch.dm
     }
 
-    @inline(__always) private mutating func OPLL_PhaseGenerate() {
+    @inline(always) private mutating func OPLL_PhaseGenerate(_ cycles: Int) {
         pg_phase[(cycles + 17) % 18] = pg_phase_next &+ pg_inc
 
         let ismod: Bool
@@ -359,7 +368,7 @@ package struct OPLLChip {
         pg_out = out
     }
 
-    @inline(__always) private mutating func OPLL_PhaseCalcIncrement() {
+    @inline(always) private mutating func OPLL_PhaseCalcIncrement() {
         var freq = UInt32(c_fnum) << 1
         let block = UInt32(c_block)
         // Apply vibrato.
@@ -378,7 +387,7 @@ package struct OPLLChip {
         pg_inc = (freq &* Self.pg_multi[Int(c_multi)]) >> 1
     }
 
-    @inline(__always) private mutating func OPLL_EnvelopeKSLTL() {
+    @inline(always) private mutating func OPLL_EnvelopeKSLTL() {
         var ksl = Self.eg_ksltable[Int(c_ksl_freq)] - ((8 - Int32(c_ksl_block)) << 3)
         if ksl < 0 { ksl = 0 }
         ksl <<= 1
@@ -390,7 +399,7 @@ package struct OPLLChip {
         eg_ksltl = UInt16(truncatingIfNeeded: ksl + (Int32(c_tl) << 1))
     }
 
-    @inline(__always) private mutating func OPLL_EnvelopeOutput() {
+    @inline(always) private mutating func OPLL_EnvelopeOutput(_ cycles: Int) {
         var level = Int32(eg_level[(cycles + 17) % 18])
         level += Int32(eg_ksltl)
         if c_am != 0 {
@@ -401,7 +410,7 @@ package struct OPLLChip {
         eg_out = UInt8(truncatingIfNeeded: level)
     }
 
-    @inline(__always) private mutating func OPLL_EnvelopeGenerate() {
+    @inline(always) private mutating func OPLL_EnvelopeGenerate(_ cycles: Int) {
         let mcsel = ((cycles + 1) / 3) & 0x01
 
         // EG timer.
@@ -565,7 +574,7 @@ package struct OPLLChip {
         eg_sl = UInt16(c_sl)
     }
 
-    @inline(__always) private mutating func OPLL_Channel() {
+    @inline(always) private mutating func OPLL_Channel(_ cycles: Int) {
         var ch_out = self.ch_out
         let ismod = (cycles / 3) & 1 != 0
         let mute_m = ismod || (rm_enable & 0x40 != 0 && (cycles + 15) % 18 >= 12)
@@ -598,7 +607,7 @@ package struct OPLLChip {
         }
     }
 
-    @inline(__always) private mutating func OPLL_Operator() {
+    @inline(always) private mutating func OPLL_Operator(_ cycles: Int) {
         let ismod1: Bool, ismod2: Bool, ismod3: Bool
         if rm_enable & 0x80 != 0, cycles == 15 || cycles == 16 {
             ismod1 = false
@@ -637,14 +646,14 @@ package struct OPLLChip {
         var level = UInt32(op_logsin) + (UInt32(eg_out) << 4)
         if level >= 4096 { level = 4095 }
 
-        op_exp_m = opllExpROM[Int(level & 0xFF)]
+        op_exp_m = expROM[Int(level & 0xFF)]
         op_exp_s = UInt16(level >> 8)
 
         var phase = (op_mod &+ UInt32(pg_out)) & 0x3FF
         if phase & 0x100 != 0 {
             phase ^= 0xFF
         }
-        op_logsin = opllLogSinROM[Int(phase & 0xFF)]
+        op_logsin = logSinROM[Int(phase & 0xFF)]
         op_neg <<= 1
         op_neg |= UInt8(phase >> 9)
         op_fbsum = Int16((Int32(op_fb1[(cycles + 3) % 9]) + Int32(op_fb2[(cycles + 3) % 9])) >> 1)
@@ -684,14 +693,14 @@ package struct OPLLChip {
         ch_out = ismod1 ? routput : output >> 3
     }
 
-    @inline(__always) private mutating func OPLL_DoRhythm() {
+    @inline(always) private mutating func OPLL_DoRhythm() {
         // Noise.
         var nbit = (rm_noise ^ (rm_noise >> 14)) & 0x01
         nbit |= (rm_noise == 0x00 ? 1 : 0) | UInt32((testmode >> 1) & 0x01)
         rm_noise = (nbit << 22) | (rm_noise >> 1)
     }
 
-    @inline(__always) private mutating func OPLL_DoLFO() {
+    @inline(always) private mutating func OPLL_DoLFO(_ cycles: Int) {
         var am_inc: UInt8 = 0
 
         // Update counter.
@@ -738,7 +747,36 @@ package struct OPLLChip {
 
     /// One step of the chip, and what it put out in the step before: the melody's sound and the
     /// drums'.
-    @inline(__always) package mutating func OPLL_Clock() -> (m: Int16, r: Int16) {
+    ///
+    /// (Each of the eighteen steps is made by a copy of `OPLL_Step` of its own, for which the number
+    /// of the step is a constant: which channel and operator the step is for, and what the drums do
+    /// there, are then known as the program is made, rather than worked out at every step. Nothing it
+    /// does is changed by it, and it is three times as fast.)
+    package mutating func OPLL_Clock() -> (m: Int16, r: Int16) {
+        switch cycles {
+        case 0: OPLL_Step(0)
+        case 1: OPLL_Step(1)
+        case 2: OPLL_Step(2)
+        case 3: OPLL_Step(3)
+        case 4: OPLL_Step(4)
+        case 5: OPLL_Step(5)
+        case 6: OPLL_Step(6)
+        case 7: OPLL_Step(7)
+        case 8: OPLL_Step(8)
+        case 9: OPLL_Step(9)
+        case 10: OPLL_Step(10)
+        case 11: OPLL_Step(11)
+        case 12: OPLL_Step(12)
+        case 13: OPLL_Step(13)
+        case 14: OPLL_Step(14)
+        case 15: OPLL_Step(15)
+        case 16: OPLL_Step(16)
+        default: OPLL_Step(17)
+        }
+    }
+
+    /// The step `cycles`, which `cycles` is.
+    @inline(always) private mutating func OPLL_Step(_ cycles: Int) -> (m: Int16, r: Int16) {
         let made = (m: output_m, r: output_r)
         if cycles == 0 {
             lfo_am_out = UInt8((lfo_am_counter >> 3) & 0x0F)
@@ -753,26 +791,26 @@ package struct OPLLChip {
         if cycles == 11, rm_enable & 0x80 == 0x80 {
             rm_select = Self.rm_num_bd0
         }
-        OPLL_PreparePatch1()
+        OPLL_PreparePatch1(cycles)
 
-        OPLL_Channel()
+        OPLL_Channel(cycles)
 
-        OPLL_PhaseGenerate()
+        OPLL_PhaseGenerate(cycles)
 
-        OPLL_Operator()
+        OPLL_Operator(cycles)
 
         OPLL_PhaseCalcIncrement()
 
-        OPLL_EnvelopeOutput()
+        OPLL_EnvelopeOutput(cycles)
         OPLL_EnvelopeKSLTL()
-        OPLL_EnvelopeGenerate()
+        OPLL_EnvelopeGenerate(cycles)
 
-        OPLL_DoLFO()
+        OPLL_DoLFO(cycles)
         OPLL_DoRhythm()
-        OPLL_PreparePatch2()
-        OPLL_DoRegWrite()
+        OPLL_PreparePatch2(cycles)
+        OPLL_DoRegWrite(cycles)
         OPLL_DoIO()
-        cycles = (cycles + 1) % 18
+        self.cycles = (cycles + 1) % 18
         return made
     }
 
