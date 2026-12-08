@@ -111,31 +111,15 @@ struct NowPlaying {
                     }
                     if !tune.shortfalls.isEmpty, player.shortfallsShown {
                         p(.class("shortfalls")) {
-                            ForEach(Array(tune.shortfalls.indices), key: { String($0) }) { index in
+                            ForEach(tune.shortfalls.indices, id: { $0 }) { index in
                                 span { index < tune.shortfalls.count ? tune.shortfalls[index] : "" }
                             }
                         }
                     }
                     if player.shows(.analyser) {
-                        Analyser(bars: player.bars, caps: player.caps)
+                        Analyser(player: player)
                     }
-                    div(.class("time")) {
-                        span { formatTime(player.position) }
-                        // Pressing the bar moves to that place in the song. Behind the part played is the
-                        // part that is ready to be moved to at once; the rest has to be waited for.
-                        div(.class("seek")) {
-                            div(.class("bar")) {
-                                div(.class("ready"), .style(["width": "\(percent(player.rendered, of: tune.length))%"])) {}
-                                div(.class(player.waiting ? "fill waiting" : "fill"), .style(["width": "\(percent(player.position, of: tune.length))%"])) {}
-                            }
-                            if let pointed = player.pointed {
-                                div(.class("pointer"), .style(["left": "\(percent(pointed, of: 1))%"])) {
-                                    span { formatTime(pointed * tune.length) }
-                                }
-                            }
-                        }
-                        span { formatTime(tune.length) }
-                    }
+                    TimeBar(player: player, length: tune.length)
                     if tune.songs.count > 1 {
                         Songs(player: player, tune: tune)
                     }
@@ -168,7 +152,7 @@ struct NowPlaying {
                     .class("output"), .custom(name: "aria-label", value: "Output"),
                     .title("What the tune is heard through: stereo is a module's own, or an AY chip's three channels spread out (which way round is in the settings), and a television is an early-1980s set's speaker")
                 ) {
-                    ForEach(Player.outputs, key: { $0.rawValue }) { style in
+                    ForEach(Player.outputs, id: { $0.rawValue }) { style in
                         option(.value(style.rawValue)) { style.title }
                             .attributes(.selected, when: style == player.output)
                     }
@@ -180,9 +164,39 @@ struct NowPlaying {
                     .bindValue(#Binding(player.volume))
             }
 
-            if !player.lights.isEmpty, player.shows(.lights) || player.shows(.waves) {
-                Lights(levels: player.lights, sampled: player.sampled, muted: player.muted, lamps: player.shows(.lights), scopes: player.shows(.waves))
+            if player.shows(.lights) || player.shows(.waves) {
+                Lights(player: player, lamps: player.shows(.lights), scopes: player.shows(.waves))
             }
+        }
+    }
+}
+
+/// How far through the song the player is, and how much of it is ready. Its own view, as the
+/// analyser and the lights are, because it changes with every frame of sound: only it is drawn again
+/// then, and not the rest of what is playing. (A view is drawn again when what its body reads of the
+/// player changes.)
+@View
+struct TimeBar {
+    var player: Player
+    var length: Double
+
+    var body: some View {
+        div(.class("time")) {
+            span { formatTime(player.position) }
+            // Pressing the bar moves to that place in the song. Behind the part played is the
+            // part that is ready to be moved to at once; the rest has to be waited for.
+            div(.class("seek")) {
+                div(.class("bar")) {
+                    div(.class("ready"), .style(["width": "\(percent(player.rendered, of: length))%"])) {}
+                    div(.class(player.waiting ? "fill waiting" : "fill"), .style(["width": "\(percent(player.position, of: length))%"])) {}
+                }
+                if let pointed = player.pointed {
+                    div(.class("pointer"), .style(["left": "\(percent(pointed, of: 1))%"])) {
+                        span { formatTime(pointed * length) }
+                    }
+                }
+            }
+            span { formatTime(length) }
         }
     }
 }
@@ -215,7 +229,7 @@ struct Shown {
 
     var body: some View {
         div(.class("views")) {
-            ForEach(Part.allCases, key: { $0.rawValue }) { part in
+            ForEach(Part.allCases, id: { $0.rawValue }) { part in
                 button(
                     .class(player.isShowing(part) ? "view \(part.rawValue) on" : "view \(part.rawValue)"),
                     .title(part.title), .custom(name: "aria-label", value: part.title),
@@ -245,10 +259,10 @@ struct SettingsPanel {
     var body: some View {
         section(.class("settings")) {
             // (Made anew when the settings are put back: see `Player.settingsRound`.)
-            ForEach(Setting.Group.allCases, key: { "\($0.rawValue) \(player.settingsRound)" }) { group in
+            ForEach(Setting.Group.allCases, id: { "\($0.rawValue) \(player.settingsRound)" }) { group in
                 div(.class("group")) {
                     h2 { group.title }
-                    ForEach(group.settings, key: { $0.name }) { setting in
+                    ForEach(group.settings, id: { $0.name }) { setting in
                         SettingRow(player: player, setting: setting)
                     }
                 }
@@ -259,7 +273,7 @@ struct SettingsPanel {
                     p { "The ROMs of a CM-32L or LAPC-I (its control ROM and its PCM ROM, whole or in halves, of any names), dropped on the page or added like tunes, are kept in this browser, and MIDI files written for the MT-32 are then played on that synthesiser; and so are an SC-55's (firmware 1.21: its two program ROMs and three wave ROMs) and an SC-55mkII's (firmware 1.01: its two program ROMs, its second processor's ROM and its two wave ROMs), on which the other MIDI files are then played. A Songlengths.md5 added is kept too." }
                 }
                 // (Read with care: as the list empties, a row can be drawn once more with its old place.)
-                ForEach(Array(player.keptSummary.indices), key: { String($0) }) { index in
+                ForEach(player.keptSummary.indices, id: { $0 }) { index in
                     p { index < player.keptSummary.count ? player.keptSummary[index] : "" }
                 }
                 if !player.keptSummary.isEmpty {
@@ -288,7 +302,7 @@ struct SettingRow {
             span(.class("name")) { setting.title }
             if case .choice(let choices) = setting.kind {
                 select {
-                    ForEach(Array(choices.indices), key: { String($0) }) { index in
+                    ForEach(choices.indices, id: { $0 }) { index in
                         option(.value(String(index))) { choices[index].title }
                             .attributes(.selected, when: index == Int(value))
                     }
@@ -320,7 +334,7 @@ struct Picture {
             canvas(.class("picture")) {}
             div(.class("bar")) {
                 select(.custom(name: "aria-label", value: "Picture"), .title("The kind of picture")) {
-                    ForEach(Visualiser.Mode.allCases, key: { $0.rawValue }) { mode in
+                    ForEach(Visualiser.Mode.allCases, id: { $0.rawValue }) { mode in
                         option(.value(mode.rawValue)) { mode.title }
                             .attributes(.selected, when: mode == player.picture)
                     }
@@ -339,23 +353,23 @@ struct Picture {
 /// stays a moment where the bar last reached. The colours run through the rainbow, because they should.
 @View
 struct Analyser {
-    var bars: [Double]
-    var caps: [Double]
+    var player: Player
 
     var body: some View {
+        let bars = player.bars, caps = player.caps
         div(.class("analyser")) {
-            ForEach(Array(bars.indices), key: { String($0) }) { index in
+            ForEach(bars.indices, id: { $0 }) { index in
                 div(.class("band")) {
-                    div(.class("bar"), .style(["background": colour(index), "transform": "scaleY(\(hundredths(bars[index])))"])) {}
-                    div(.class("cap"), .style(["background": colour(index), "bottom": "\(hundredths(index < caps.count ? caps[index] : 0) * 100)%"])) {}
+                    div(.class("bar"), .style(["background": colour(index, of: bars.count), "transform": "scaleY(\(hundredths(bars[index])))"])) {}
+                    div(.class("cap"), .style(["background": colour(index, of: bars.count), "bottom": "\(hundredths(index < caps.count ? caps[index] : 0) * 100)%"])) {}
                 }
             }
         }
     }
 
     /// Red for the lowest band, round to violet for the highest.
-    private func colour(_ index: Int) -> String {
-        "hsl(\(index * 290 / max(1, bars.count - 1)) 95% 58%)"
+    private func colour(_ index: Int, of count: Int) -> String {
+        "hsl(\(index * 290 / max(1, count - 1)) 95% 58%)"
     }
 
     private func hundredths(_ value: Double) -> Double {
@@ -380,13 +394,12 @@ enum VoiceKind: Equatable {
 
 @View
 struct Lights {
-    var levels: [Double]
-    /// What each voice is playing: a sample's light is blue, the computer's own loudspeaker's
-    /// pink, and a chip's red.
-    var sampled: [VoiceKind]
-    /// Which the listener has muted: their lights are dimmed and have most of their colour taken
-    /// out, and still flicker with what the voice is playing.
-    var muted: [Bool]
+    /// Where the lights stand (`Player.lights`), what each voice is playing (`Player.sampled`: a
+    /// sample's light is blue, the computer's own loudspeaker's pink, and a chip's red), and which the
+    /// listener has muted (`Player.muted`: their lights are dimmed and have most of their colour taken
+    /// out, and still flicker with what the voice is playing). Read here, and not given by the view
+    /// that shows this one, so that only this is drawn again as they change.
+    var player: Player
     /// Whether the lamps are shown, and whether each voice has a scope of its wave under its lamp,
     /// as FastTracker 2 had a scope of each channel above its patterns. With scopes the voices are a grid, of rows of up to
     /// eight (four on a narrow screen), as even as they can be; the scopes are drawn by `Web/siday.js`.
@@ -394,14 +407,20 @@ struct Lights {
     var scopes = false
 
     var body: some View {
-        div(.class(scopes ? "lights scoped" : "lights"), .style(scopes ? ["--across": "\(Self.across(levels.count, 8))", "--across-narrow": "\(Self.across(levels.count, 4))"] : [:])) {
-            ForEach(Array(levels.indices), key: { String($0) }) { index in
-                div(.class(name(index)), .title("Click to mute this voice or bring it back. Right-click, or press and hold, to hear it alone."),
-                    .custom(name: "role", value: "button"), .custom(name: "tabindex", value: "0"),
-                    .custom(name: "aria-label", value: "Voice \(index + 1)"), .custom(name: "aria-pressed", value: isMuted(index) ? "true" : "false")) {
-                    if scopes { canvas(.class("scope")) {} }
-                    if lamps {
-                        div(.class("glow"), .style(["opacity": "\(glow(levels[index]))", "transform": "scale(\(size(levels[index])))"])) {}
+        let levels = player.lights, sampled = player.sampled, muted = player.muted
+        // (None, for a tune whose voices cannot be told apart.)
+        if !levels.isEmpty {
+            div(.class(scopes ? "lights scoped" : "lights"), .style(scopes ? ["--across": "\(Self.across(levels.count, 8))", "--across-narrow": "\(Self.across(levels.count, 4))"] : [:])) {
+                ForEach(levels.indices, id: { $0 }) { index in
+                    let isMuted = index < muted.count && muted[index]
+                    let kind = index < sampled.count ? sampled[index] : .chip
+                    div(.class(name(kind, muted: isMuted)), .title("Click to mute this voice or bring it back. Right-click, or press and hold, to hear it alone."),
+                        .custom(name: "role", value: "button"), .custom(name: "tabindex", value: "0"),
+                        .custom(name: "aria-label", value: "Voice \(index + 1)"), .custom(name: "aria-pressed", value: isMuted ? "true" : "false")) {
+                        if scopes { canvas(.class("scope")) {} }
+                        if lamps {
+                            div(.class("glow"), .style(["opacity": "\(glow(levels[index]))", "transform": "scale(\(size(levels[index])))"])) {}
+                        }
                     }
                 }
             }
@@ -414,11 +433,8 @@ struct Lights {
         return max(1, (count + rows - 1) / rows)
     }
 
-    private func isMuted(_ index: Int) -> Bool { index < muted.count && muted[index] }
-
-    private func name(_ index: Int) -> String {
-        let kind = index < sampled.count ? sampled[index] : .chip
-        return "light" + (kind == .sample ? " sampled" : kind == .speaker ? " speaker" : "") + (isMuted(index) ? " muted" : "") + (lamps ? "" : " unlit")
+    private func name(_ kind: VoiceKind, muted: Bool) -> String {
+        "light" + (kind == .sample ? " sampled" : kind == .speaker ? " speaker" : "") + (muted ? " muted" : "") + (lamps ? "" : " unlit")
     }
 
     /// A lamp at half its level is well under half as bright, so that a loud voice stands out from a
@@ -444,13 +460,13 @@ struct Songs {
     var body: some View {
         if tune.namesSongs {
             ul(.class("songs")) {
-                ForEach(Array(tune.songs.indices), key: { String($0) }) { index in
+                ForEach(tune.songs.indices, id: { $0 }) { index in
                     SongRow(player: player, index: index, song: tune.songs[index], playing: index == tune.song, passed: player.passesOver(index, of: tune))
                 }
             }
         } else {
             div(.class("songs numbered")) {
-                ForEach(Array(tune.songs.indices), key: { String($0) }) { index in
+                ForEach(tune.songs.indices, id: { $0 }) { index in
                     SongButton(player: player, index: index, song: tune.songs[index], playing: index == tune.song, passed: player.passesOver(index, of: tune))
                 }
             }
@@ -531,7 +547,7 @@ struct Playlist {
                 div(.class("rows")) {
                     div(.style(["height": "\(player.listed * Player.rowHeight)px"])) {
                         ul(.style(["transform": "translateY(\(rows.first * Player.rowHeight)px)"])) {
-                            ForEach(rows.files, key: { String($0) }) { index in
+                            ForEach(rows.files, id: { $0 }) { index in
                                 Row(player: player, index: index)
                             }
                         }
