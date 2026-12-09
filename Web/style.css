@@ -78,6 +78,11 @@ footer .formats .group::after {
   content: ":";
 }
 
+footer .formats .note {
+  display: block;
+  margin-left: 1.5em;
+}
+
 .now, .list {
   background: var(--panel);
   border: 1px solid var(--line);

@@ -50,6 +50,9 @@ struct PlayerView {
                             li {
                                 span(.class("group")) { group.name }
                                 " " + group.formats.map { $0.rawValue.uppercased() }.joined(separator: ", ")
+                                if let note = group.note {
+                                    span(.class("note")) { note }
+                                }
                             }
                         }
                     }

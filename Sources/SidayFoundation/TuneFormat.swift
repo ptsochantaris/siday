@@ -181,20 +181,21 @@ public enum TuneFormat: String, CaseIterable, Sendable {
     }
 
     /// The formats in groups, by the machine (or the kind of player) their music was made for, as
-    /// the web player lists them: each format in one group, in the order it is listed in.
-    public static let groups: [(name: String, formats: [TuneFormat])] = [
-        ("ZX Spectrum and Amstrad CPC", [.pt3, .pt2, .pt1, .stc, .stp, .asc, .sqt, .psc, .ftc, .fxm, .psm, .gtr, .vtx, .ay]),
-        ("Atari ST and STE", [.sndh, .ym]),
-        ("8-bit Ataris", [.sap]),
-        ("Commodore 64", [.sid]),
-        ("MSX", [.mbm]),
-        ("Amiga trackers", [.mod, .mfp, .med, .ahx, .hvl, .sfx, .okt, .digi, .dbm, .symmod, .ml, .bp, .sid1, .sid2, .mug, .dm2, .sa, .puma, .pap, .gmc, .ims]),
-        ("Amiga music systems and games' players", [.tfmx, .hip, .fc, .mxtx, .sonix, .dum, .ex, .pvp, .alp, .dsc, .bye, .ems, .fw, .lme, .jam, .amc, .psa, .tme, .jpo, .cin, .ps, .sjs, .dat, .thm, .psf, .sdr, .uds, .tf, .snk, .ast, .dh, .rk, .jpn, .sct, .osp, .mok]),
-        ("Amiga composers' own players", [.rjp, .dln, .dw, .mw, .jd, .mon, .jt, .bd, .cust, .dl, .core, .jmf, .bds, .gray, .hd, .spl, .dz, .mii, .bss, .sm, .sb, .rh, .rho, .fred, .dsr, .scumm, .scn, .mc, .mcr, .jo, .dns, .kh, .scr, .wb, .md, .jcb, .ash, .tw]),
-        ("PC trackers", [.xm, .s3m, .it, .mptm, .mo3, .mtm, .dtm, .amf, .stm, .stx, .composer669, .far, .ult, .c67, .gdm, .ptm, .mdl, .dmf, .imf, .ams, .plm, .dsm, .mt2, .masi, .j2b]),
-        ("PC sound cards and MIDI", [.cmf, .rol, .fmt, .mid]),
-        ("Sierra's adventure games", [.agi]),
-        ("Chip recordings", [.vgm]),
-        ("Sound recordings", [.ogg, .mp3, .wav]),
+    /// the web player lists them: each format in one group, in the order it is listed in, and a word
+    /// on the group where its name does not say enough.
+    public static let groups: [(name: String, formats: [TuneFormat], note: String?)] = [
+        ("ZX Spectrum and Amstrad CPC", [.pt3, .pt2, .pt1, .stc, .stp, .asc, .sqt, .psc, .ftc, .fxm, .psm, .gtr, .vtx, .ay], nil),
+        ("Atari ST and STE", [.sndh, .ym], nil),
+        ("8-bit Ataris", [.sap], nil),
+        ("Commodore 64", [.sid], nil),
+        ("MSX", [.mbm], nil),
+        ("Amiga trackers", [.mod, .mfp, .med, .ahx, .hvl, .sfx, .okt, .digi, .dbm, .symmod, .ml, .bp, .sid1, .sid2, .mug, .dm2, .sa, .puma, .pap, .gmc, .ims], nil),
+        ("Amiga music systems and games' players", [.tfmx, .hip, .fc, .mxtx, .sonix, .dum, .ex, .pvp, .alp, .dsc, .bye, .ems, .fw, .lme, .jam, .amc, .psa, .tme, .jpo, .cin, .ps, .sjs, .dat, .thm, .psf, .sdr, .uds, .tf, .snk, .ast, .dh, .rk, .jpn, .sct, .osp, .mok], nil),
+        ("Amiga composers' own players", [.rjp, .dln, .dw, .mw, .jd, .mon, .jt, .bd, .cust, .dl, .core, .jmf, .bds, .gray, .hd, .spl, .dz, .mii, .bss, .sm, .sb, .rh, .rho, .fred, .dsr, .scumm, .scn, .mc, .mcr, .jo, .dns, .kh, .scr, .wb, .md, .jcb, .ash, .tw], nil),
+        ("PC trackers", [.xm, .s3m, .it, .mptm, .mo3, .mtm, .dtm, .amf, .stm, .stx, .composer669, .far, .ult, .c67, .gdm, .ptm, .mdl, .dmf, .imf, .ams, .plm, .dsm, .mt2, .masi, .j2b], nil),
+        ("PC sound cards and MIDI", [.cmf, .rol, .fmt, .mid], nil),
+        ("Sierra's adventure games", [.agi], nil),
+        ("Chip recordings", [.vgm], "VGM and VGZ files of the PC's AdLib and Sound Blaster cards, PC speaker, PCjr, Tandy 1000 and Creative Music System; of the MSX's FM-PAC, MSX-AUDIO and PSG; of the Sega Master System and Game Gear; and of the ZX Spectrum 128 and Amstrad CPC. Not the Mega Drive's FM, nor other consoles' or arcade boards' chips."),
+        ("Sound recordings", [.ogg, .mp3, .wav], nil),
     ]
 }
