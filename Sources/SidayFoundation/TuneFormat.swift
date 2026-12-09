@@ -195,7 +195,7 @@ public enum TuneFormat: String, CaseIterable, Sendable {
         ("PC trackers", [.xm, .s3m, .it, .mptm, .mo3, .mtm, .dtm, .amf, .stm, .stx, .composer669, .far, .ult, .c67, .gdm, .ptm, .mdl, .dmf, .imf, .ams, .plm, .dsm, .mt2, .masi, .j2b], nil),
         ("PC sound cards and MIDI", [.cmf, .rol, .fmt, .mid], nil),
         ("Sierra's adventure games", [.agi], nil),
-        ("Chip recordings", [.vgm], "VGM and VGZ files of the PC's AdLib and Sound Blaster cards, PC speaker, PCjr, Tandy 1000 and Creative Music System; of the MSX's FM-PAC, MSX-AUDIO and PSG; of the Sega Master System and Game Gear; and of the ZX Spectrum 128 and Amstrad CPC. Not the Mega Drive's FM, nor other consoles' or arcade boards' chips."),
+        ("Chip recordings", [.vgm], "VGM and VGZ files of the PC's AdLib and Sound Blaster cards, PC speaker, PCjr, Tandy 1000 and Creative Music System; of the MSX's FM-PAC, MSX-AUDIO and PSG; of the Sega Master System, Game Gear, SG-1000 and SC-3000; and of the ZX Spectrum 128 and Amstrad CPC. Not the Mega Drive's FM, nor other consoles' or arcade boards' chips."),
         ("Sound recordings", [.ogg, .mp3, .wav], nil),
     ]
 }

@@ -4716,6 +4716,11 @@ music was recorded from the games as they ran. VGZ is the same file packed by gz
 they
 are mostly kept, and siday now unpacks a gzip file of any kind before it reads it.
 
+siday plays the files of the PC, the MSX, Sega's Master System, Game Gear and SG-1000, the ZX
+Spectrum 128 and the Amstrad CPC, and has been checked on files of each, from the OPL Archive, PC
+games, VGMRips and SMS Power!. It does not play the Mega Drive's FM, nor other consoles' or arcade
+boards' chips.
+
 ### The OPL chips
 
 siday plays the PC's FM music, on the OPL3 that plays the other music made for the AdLib and Sound
@@ -4751,7 +4756,8 @@ The MSX had two FM add-ons, and later machines had the first built in:
 The AY-3-8910 is General Instrument's chip of 1978, and the ZX Spectrum 128's and the Atari ST's (as
 Yamaha's YM2149). siday plays it on the chip that plays their music.
 
-The files for it in the collection are PC speaker music. The speaker had no sound chip, only a
+Most of the files for it in the collection are PC speaker music; the rest are of the ZX Spectrum
+128, the Amstrad CPC and the MSX, whose own chip it was. The speaker had no sound chip, only a
 square
 wave from the PC's timer, and the format has no chip for it. So the music was recorded as the first
 channel of an AY-3-8910, a square wave at one volume.
@@ -4803,6 +4809,11 @@ Compared with libvgm, they have the same notes and noises.
 King's Quest II's files ask to be much quieter than libvgm plays the chip, and others to be louder.
 siday sets the chip's level so that the median file is as loud as the rest.
 
+It was Sega's sound chip too, of the SG-1000 and SC-3000, the Master System and the Game Gear, made
+into their own chips. The Game Gear's has a register more, which puts each of its four voices on the
+left, on the right or on both; siday plays that in stereo, and in mono hears the two sides together.
+SMS Power!'s 9,734 files of these machines all play.
+
 ### The SAA1099
 
 Philips' SAA1099 has six square waves, each at its own volume on each side, two noises and two
@@ -4827,7 +4838,8 @@ Blaster Pro's are, by the same setting.
 
 A file for any other chip is refused, with that chip's name. Of the 5,710 files in the collection,
 from the OPL Archive and from PC games, all 5,710 play. One is silent: a third of a second that sets
-the chip up and plays nothing.
+the chip up and plays nothing. Of SMS Power!'s 9,734, of Sega's machines, all play; three jingles of
+under half a second are too short for `siday --check` to call them sound, but play.
 
 For the OPL chips, siday matches the original Nuked OPL3 to the sample, given the same writes at the
 same moments, on 99 files of every kind, the Sound Blaster Pro's pairs among them.

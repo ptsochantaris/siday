@@ -2458,6 +2458,23 @@ SAA1099:
   as libvgm's two are to each other (0.6 dB).
 - Level: as loud as the rest by the median of the 98.
 
+Checked, other machines (9 December 2026), against libvgm, the AY with a 40 Hz high-pass (libvgm keeps
+the steady part siday's chip takes out):
+
+- Master System and Game Gear, SN76489 (32 tunes of SMS Power!): loudness over time 0.97 to 0.9998,
+  spectrum within 0.7 dB. Game Gear stereo (six tunes that pan, of the 1,076 in 100 packs that do):
+  balance and the share of the side within 0.5 dB.
+- SG-1000, SC-3000 and Othello Multivision (ten tunes): 0.99 to 0.9999 where no two voices are a few
+  hertz apart. Where they are (Zaxxon's two voices at 618 and 615 Hz), they beat, and siday's and
+  libvgm's beats fall at other moments, since their tone counters start apart.
+- Master System FM, YM2413: the chip is byte for byte libvgm's Nuked-OPLL given the same writes;
+  above 20 Hz, 0.93 to 0.99 a waveform.
+- ZX Spectrum 128 and Amstrad CPC, AY: 0.91 to 0.99, spectrum within 0.3 dB.
+- MSX, Y8950 and YM2413 together (the Impact MuSiX disk): 0.97 to 0.997 against libvgm with
+  Nuked-OPLL; the samples and the FM as loud beside each other within 0.3 dB. With the AY (Final
+  Fantasy), the YM2413 alone 0.994 to 0.997; the AY beats as Zaxxon's does, and is 1.5 dB louder
+  beside the FM than libvgm has it.
+
 Level:
 
 - VGM files are turned down by 6 dB more than the other music for the chip, by measure, to be as
