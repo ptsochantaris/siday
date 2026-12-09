@@ -42,23 +42,26 @@ struct PlayerView {
 
             footer {
                 p { "Keys: space pause · n or → next · p or ← previous · + and − song · f picture on the whole screen" }
-                div(.class("formats")) {
-                    p { "Supports:" }
+                // The formats played, put away until asked for; a note under a group where its name
+                // does not say enough, and under the Commodore 64's, where SID tunes' lengths come from.
+                details(.class("formats")) {
+                    summary { "Supports \(TuneFormat.allCases.count) formats" }
                     ul {
                         ForEach(TuneFormat.groups.indices, id: { $0 }) { index in
                             let group = TuneFormat.groups[index]
                             li {
                                 span(.class("group")) { group.name }
                                 " " + group.formats.map { $0.rawValue.uppercased() }.joined(separator: ", ")
-                                if let note = group.note {
+                                if group.formats.contains(.sid) {
+                                    span(.class("note")) {
+                                        "SID tunes take their lengths from the High Voltage SID Collection, release \(BuiltInSongLengths.release); a newer Songlengths.md5 from it, added like a tune, is kept and used first."
+                                    }
+                                } else if let note = group.note {
                                     span(.class("note")) { note }
                                 }
                             }
                         }
                     }
-                }
-                p {
-                    "SID tunes take their lengths from the High Voltage SID Collection, release \(BuiltInSongLengths.release); a newer Songlengths.md5 from it, added like a tune, is kept and used first."
                 }
                 p {
                     "siday is free software, written in Swift. "
