@@ -179,4 +179,22 @@ public enum TuneFormat: String, CaseIterable, Sendable {
         default: rawValue.uppercased()
         }
     }
+
+    /// The formats in groups, by the machine (or the kind of player) their music was made for, as
+    /// the web player lists them: each format in one group, in the order it is listed in.
+    public static let groups: [(name: String, formats: [TuneFormat])] = [
+        ("ZX Spectrum and Amstrad CPC", [.pt3, .pt2, .pt1, .stc, .stp, .asc, .sqt, .psc, .ftc, .fxm, .psm, .gtr, .vtx, .ay]),
+        ("Atari ST and STE", [.sndh, .ym]),
+        ("8-bit Ataris", [.sap]),
+        ("Commodore 64", [.sid]),
+        ("MSX", [.mbm]),
+        ("Amiga trackers", [.mod, .mfp, .med, .ahx, .hvl, .sfx, .okt, .digi, .dbm, .symmod, .ml, .bp, .sid1, .sid2, .mug, .dm2, .sa, .puma, .pap, .gmc, .ims]),
+        ("Amiga music systems and games' players", [.tfmx, .hip, .fc, .mxtx, .sonix, .dum, .ex, .pvp, .alp, .dsc, .bye, .ems, .fw, .lme, .jam, .amc, .psa, .tme, .jpo, .cin, .ps, .sjs, .dat, .thm, .psf, .sdr, .uds, .tf, .snk, .ast, .dh, .rk, .jpn, .sct, .osp, .mok]),
+        ("Amiga composers' own players", [.rjp, .dln, .dw, .mw, .jd, .mon, .jt, .bd, .cust, .dl, .core, .jmf, .bds, .gray, .hd, .spl, .dz, .mii, .bss, .sm, .sb, .rh, .rho, .fred, .dsr, .scumm, .scn, .mc, .mcr, .jo, .dns, .kh, .scr, .wb, .md, .jcb, .ash, .tw]),
+        ("PC trackers", [.xm, .s3m, .it, .mptm, .mo3, .mtm, .dtm, .amf, .stm, .stx, .composer669, .far, .ult, .c67, .gdm, .ptm, .mdl, .dmf, .imf, .ams, .plm, .dsm, .mt2, .masi, .j2b]),
+        ("PC sound cards and MIDI", [.cmf, .rol, .fmt, .mid]),
+        ("Sierra's adventure games", [.agi]),
+        ("Chip recordings", [.vgm]),
+        ("Sound recordings", [.ogg, .mp3, .wav]),
+    ]
 }

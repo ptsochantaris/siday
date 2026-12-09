@@ -21,3 +21,10 @@ import Testing
         #expect(found.count == 1, "\(format.rawValue): \(found.count) headings begin with \(word)")
     }
 }
+
+// The web player lists the formats it plays in `TuneFormat.groups`: none may be left out, or listed twice.
+@Test func everyFormatIsInOneGroup() {
+    let listed = TuneFormat.groups.flatMap(\.formats)
+    #expect(listed.count == TuneFormat.allCases.count)
+    #expect(Set(listed) == Set(TuneFormat.allCases))
+}

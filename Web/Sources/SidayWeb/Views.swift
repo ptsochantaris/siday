@@ -42,9 +42,17 @@ struct PlayerView {
 
             footer {
                 p { "Keys: space pause · n or → next · p or ← previous · + and − song · f picture on the whole screen" }
-                p {
-                    "Supports: "
-                    TuneFormat.allCases.map { $0.rawValue.uppercased() }.joined(separator: ", ")
+                div(.class("formats")) {
+                    p { "Supports:" }
+                    ul {
+                        ForEach(TuneFormat.groups.indices, id: { $0 }) { index in
+                            let group = TuneFormat.groups[index]
+                            li {
+                                span(.class("group")) { group.name }
+                                " " + group.formats.map { $0.rawValue.uppercased() }.joined(separator: ", ")
+                            }
+                        }
+                    }
                 }
                 p {
                     "SID tunes take their lengths from the High Voltage SID Collection, release \(BuiltInSongLengths.release); a newer Songlengths.md5 from it, added like a tune, is kept and used first."

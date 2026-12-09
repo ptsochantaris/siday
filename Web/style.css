@@ -49,6 +49,35 @@ footer {
   gap: 6px;
 }
 
+/* The formats played, a line for each group of them, its name first. */
+
+footer .formats ul {
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+footer .formats li {
+  display: block;
+  padding: 0;
+  cursor: auto;
+}
+
+footer .formats li:hover {
+  background: none;
+}
+
+footer .formats .group {
+  color: var(--ink);
+}
+
+footer .formats .group::after {
+  content: ":";
+}
+
 .now, .list {
   background: var(--panel);
   border: 1px solid var(--line);
