@@ -57,6 +57,7 @@ public extension TuneFormat {
         case .stm, .stx, .composer669: .sbPro
         case .xm, .s3m, .it, .mptm, .mt2, .mtm, .dtm, .amf, .gdm, .ptm, .ult, .far, .mdl, .j2b, .dmf, .imf, .ams, .plm, .dsm, .masi, .mo3: .gf1
         case .ogg, .mp3, .wav: .dac
+        case .mbm: .ym2413
         default: .paula
         }
     }
