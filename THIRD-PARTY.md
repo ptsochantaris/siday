@@ -1227,6 +1227,9 @@ drums on the PSG) are the numbers it plays by, as any player of the format has t
 part of the Yamaha Y8950 (MSX-AUDIO) that plays 4-bit ADPCM samples from a memory of its own. The
 Y8950's FM is played on Nuked OPL3 (above), as an OPL.
 
+What it puts out is siday's change: a value between the last two decoded, as far along as the player
+is to the next, as in MAME's YM-DELTA-T, where emu8950 puts out the halves of the two.
+
 - Its table of how the step grows is from Tatsuyuki Satoh's ymdeltat.c
 - Source: https://github.com/digital-sound-antiques/emu8950
 

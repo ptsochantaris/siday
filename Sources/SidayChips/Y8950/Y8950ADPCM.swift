@@ -10,7 +10,10 @@
 /// written through the chip's registers, a byte at a time, and is played from at a rate set in them,
 /// a step of up to 65,535/65,536 of a byte's half for each of the chip's samples.
 ///
-/// It makes a sample whenever the FM does, at the same rate (`OPL_ADPCM_calc`).
+/// It makes a sample whenever the FM does, at the same rate (`OPL_ADPCM_calc`). What it puts out lies
+/// between the last two values decoded, as far along as the player is to the next, as in MAME's
+/// YM-DELTA-T and in ymfm; emu8950 put out the two halves of each, which is duller (6 dB less at 6 to
+/// 8 kHz than libvgm, which plays MAME's).
 package struct Y8950ADPCM {
     private static let DMAX: UInt32 = 0x5FFF, DMIN: UInt32 = 0x7F, DDEF: UInt32 = 0x7F
     private static let DECODE_MAX: Int32 = 32767, DECODE_MIN: Int32 = -32768
@@ -32,7 +35,7 @@ package struct Y8950ADPCM {
     /// This table's values are from ymdeltat.c by Tatsuyuki Satoh.
     private static let F: InlineArray<8, UInt32> = [57, 57, 57, 57, 77, 102, 128, 153]
 
-    private var reg = InlineArray<0x20, UInt8>(repeating: 0)
+    private(set) var reg = InlineArray<0x20, UInt8>(repeating: 0)
     /// The chip's memory: [0] RAM, [1] ROM.
     private var memory: (ram: [UInt8], rom: [UInt8])
     /// Which of the two `wave` reads from: true for the ROM.
@@ -48,9 +51,11 @@ package struct Y8950ADPCM {
     private var delta_n: UInt32 = 0
     private var play_addr_mask: UInt32 = (1 << 19) - 1
 
-    private var play_start = false
+    private(set) var play_start = false
 
-    private var output: (Int32, Int32) = (0, 0)
+    /// The last value decoded and the one before it. (Read by the tests, which check emu8950's own
+    /// output, the two halves of these.)
+    private(set) var output: (Int32, Int32) = (0, 0)
     private var diff: UInt32 = 0
 
     /// The player as it is after a reset (`OPL_ADPCM_new`), its memory blank.
@@ -117,7 +122,11 @@ package struct Y8950ADPCM {
             let val: UInt32 = play_addr & 1 != 0 ? UInt32(reg[0x0F] & 0x0F) : UInt32(reg[0x0F] >> 4)
             update_output(val)
         }
-        return ((output.0 + output.1) * Int32(reg[0x12])) >> 13
+        // (Between the last two values decoded, as far along as the player is to the next, as MAME's
+        // YM-DELTA-T and ymfm have it; emu8950 took the two halves of each.)
+        let along = Int64(delta_addr & Self.DELTA_ADDR_MASK)
+        let between = (Int64(output.1) * (Int64(Self.DELTA_ADDR_MAX) - along) + Int64(output.0) * along) >> 16
+        return Int32((between * Int64(reg[0x12])) >> 12)
     }
 
     /// The next sample.

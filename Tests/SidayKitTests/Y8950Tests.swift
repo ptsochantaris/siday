@@ -4,12 +4,16 @@
 @testable import SidayChips
 import Testing
 
-// The Y8950's sample player is a port of emu8950's, and is to give the numbers that gives.
+// The Y8950's sample player is a port of emu8950's, and is to decode as that decodes. What it puts
+// out is not emu8950's (the two halves of the last two values decoded) but between them, as far along
+// as the player is to the next, as MAME's YM-DELTA-T has it: the tests make emu8950's from the values
+// decoded, to check those against emu8950 itself, and keep a hash of siday's own as well.
 
 /// The player while its registers are written at random, more often in the ways a player writes
 /// them (sound put into its memory through register $0F, and played, repeated and stopped through
-/// $07), and a hash of what it makes and of its status.
-private func fuzzed(samples: Int, often: UInt32) -> (hash: UInt64, loud: Int) {
+/// $07), and a hash of what emu8950 would make from the values it decodes and of its status, and one
+/// of what it makes itself.
+private func fuzzed(samples: Int, often: UInt32) -> (hash: UInt64, loud: Int, own: UInt64) {
     var seed: UInt32 = 0xADC4
     func next() -> UInt32 {
         seed = seed &* 1_664_525 &+ 1_013_904_223
@@ -17,7 +21,7 @@ private func fuzzed(samples: Int, often: UInt32) -> (hash: UInt64, loud: Int) {
     }
     let controls: [UInt8] = [0x80, 0x90, 0x60, 0x01, 0x00, 0x88, 0xA0, 0x70]
     var adpcm = Y8950ADPCM()
-    var hash: UInt64 = 0xCBF2_9CE4_8422_2325
+    var hash: UInt64 = 0xCBF2_9CE4_8422_2325, own: UInt64 = 0xCBF2_9CE4_8422_2325
     var loud = 0
     for _ in 0 ..< samples {
         if next() & often == 0 {
@@ -38,16 +42,19 @@ private func fuzzed(samples: Int, often: UInt32) -> (hash: UInt64, loud: Int) {
             }
             adpcm.OPL_ADPCM_writeReg(reg, value)
         }
-        let sample = adpcm.OPL_ADPCM_calc()
+        let playing = adpcm.play_start && adpcm.reg[0x07] & 0x08 == 0
+        let made = adpcm.OPL_ADPCM_calc()
+        own = (own ^ UInt64(UInt16(bitPattern: made))) &* 0x100_0000_01B3
+        let sample = playing ? Int16(truncatingIfNeeded: ((adpcm.output.0 + adpcm.output.1) * Int32(adpcm.reg[0x12])) >> 13) : 0
         hash = (hash ^ UInt64(UInt8(truncatingIfNeeded: sample))) &* 0x100_0000_01B3
         hash = (hash ^ UInt64(UInt8(truncatingIfNeeded: sample >> 8))) &* 0x100_0000_01B3
         hash = (hash ^ UInt64(adpcm.OPL_ADPCM_status)) &* 0x100_0000_01B3
         if sample > 64 || sample < -64 { loud += 1 }
     }
-    return (hash, loud)
+    return (hash, loud, own)
 }
 
-/// The hashes are of what emu8950's ADPCM itself makes, given the same writes.
+/// The first hashes are of what emu8950's ADPCM itself makes, given the same writes; `own` pins siday's.
 @Test func y8950SamplesPlayAsEmu8950PlaysThem() {
     let busy = fuzzed(samples: 2_000_000, often: 15)
     #expect(busy.loud == 114_995)
@@ -58,4 +65,7 @@ private func fuzzed(samples: Int, often: UInt32) -> (hash: UInt64, loud: Int) {
     let slow = fuzzed(samples: 4_000_000, often: 4095)
     #expect(slow.loud == 981_441)
     #expect(slow.hash == 0x174D_CCE4_584E_8A67)
+    #expect(busy.own == 0xFE2C_04B6_55D7_858C)
+    #expect(steady.own == 0xBEF1_53FA_B454_4FB7)
+    #expect(slow.own == 0x1638_552D_767A_E278)
 }

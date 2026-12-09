@@ -4743,6 +4743,8 @@ The MSX had two FM add-ons, and later machines had the first built in:
 - **The Y8950** (MSX-AUDIO), of Panasonic's FS-CA1 and Philips' Music Module: the OPL, with a player
   of ADPCM samples beside it and up to 256 KB of memory of its own for them. Its FM is played on the
   same OPL3 as the PC's, and its samples on a port of emu8950's player, heard as a voice of their own.
+  Between one value of a sample and the next, what is heard moves from the one to the other, as MAME
+  has it; emu8950 holds the halves of the two, which is duller.
 
 ### The AY-3-8910 and the PC speaker
 
