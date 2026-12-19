@@ -8,8 +8,8 @@ let package = Package(
     platforms: [.macOS(.v26)],
     dependencies: [
         .package(path: ".."),
-        .package(url: "https://github.com/elementary-swift/elementary-ui.git", from: "0.9.2"),
-        .package(url: "https://github.com/swiftwasm/JavaScriptKit.git", from: "0.63.1"),
+        .package(url: "https://github.com/elementary-swift/elementary-ui.git", from: "0.10.0"),
+        .package(url: "https://github.com/swiftwasm/JavaScriptKit.git", from: "0.65.0"),
     ],
     targets: [
         // Its audio half: SidayPlayer in a worker, with no user interface and no JavaScript library.

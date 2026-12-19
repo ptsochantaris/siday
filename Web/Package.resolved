@@ -1,5 +1,5 @@
 {
-  "originHash" : "d4e763fce62f49bcb5fa313be2117c2d3b9318541496ccfcd3335bb915b0b78c",
+  "originHash" : "287049070f4993df5f0d08cd9e03a20c8b02a4d968ec95131fb9ea4ea506bcd1",
   "pins" : [
     {
       "identity" : "elementary",
@@ -15,8 +15,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/elementary-swift/elementary-ui.git",
       "state" : {
-        "revision" : "fcb3fbb7a8a5ff3e4d636d97e81f24bc48491af8",
-        "version" : "0.9.2"
+        "revision" : "15c50cb7d7924bb0f83fdb7df4c68d199a93529d",
+        "version" : "0.10.0"
       }
     },
     {
@@ -24,8 +24,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/swiftwasm/JavaScriptKit.git",
       "state" : {
-        "revision" : "1db19018c02a5d072e27baa8c8f926d037387453",
-        "version" : "0.63.1"
+        "revision" : "c9e8ac504654a32bfb1cd7df3facf42f32709608",
+        "version" : "0.65.0"
       }
     },
     {
